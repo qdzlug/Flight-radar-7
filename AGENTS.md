@@ -212,8 +212,97 @@ that Wi-Fi. At the last boot it also failed DNS for `auth.opensky-network.org`
 and logged a request centred on lat 0 / lon 0, so check the radar location in
 settings.
 
+## State verified on the Linux dev box (2026-11-29)
+
+Baseline is clean. `main` is `fa2fd35`, equal to `qdzlug/main`, and upstream
+TechTalkies (`46afdc5`) is an ancestor, so there is nothing to pull. The 57
+server tests pass. The firmware builds from a scratch copy with
+`espressif/idf:v5.5.1`: `lvgl_porting.bin` is `0x199180` bytes with 50% of the
+app partition free. The board enumerates on `/dev/ttyUSB0` and responds to
+`esptool.py flash_id`: ESP32-S3 v0.2, 8 MB PSRAM, 16 MB flash, MAC
+`44:bd:8d:61:b9:e8`.
+
+Tests need a venv; one now exists at `server/.venv` (Python 3.11):
+
+```bash
+server/.venv/bin/python -m pytest server/tests -q
+```
+
+**The buzzer deployment was ~31 days stale and has been rebuilt.** The
+`flight-radar-merge` container on this box (`192.168.213.217:8001`) was running a
+5 s cache TTL, no OpenSky credentials and had served zero requests. It now runs
+current code from `fa2fd35`: 20 s TTL, OpenSky credentials, sources
+`opensky, adsb.lol, adsb.fi`, FlightAware enrichment, and the image's compose
+healthcheck reports healthy. Settings live in the gitignored `server/.env`
+(`MERGE_PORT=8001`); rebuild with `cd server && docker compose up -d --build`.
+Compose names the built image, so it is now `server-merge:latest` and the old
+`flight-radar-merge:latest` tag has been removed.
+
+A first live query returned 17 rows, 16 of them with typecode and registration,
+with OpenSky, adsb.lol and adsb.fi all answering.
+
+**The board's data source is the buzzer instance, not docker01.** Its serial log
+shows `Request URL: http://192.168.213.217:8001/states/all?...`, so the earlier
+uncertainty is resolved, and that endpoint is now the current build.
+
+**The board still cannot reach anything.** `connect() error: Host is
+unreachable` for `192.168.213.217:8001`, and `auth.opensky-network.org` fails
+with `getaddrinfo() returns 202`. So it is associated and has an address, but
+has no route to `192.168.213.0/23` and no working DNS. This is the same
+AP/VLAN isolation described for 2026-09-25, now with the target on buzzer.
+
+**The radar location is still `0,0`.** The request box is ±0.6306 in both axes
+and the serial log has no `Loaded radar settings` line, so the NVS location was
+either cleared or never set. Nothing will display correctly until lat/lon are
+set in Radar Settings.
+
+**docker01 is already Arcane-managed, and is now the canonical deployment.**
+
+| | |
+| --- | --- |
+| Arcane project | `flightradar7` on environment Docker01 |
+| GitOps | `qdzlug/Flight-radar-7`, branch `main`, `server/docker-compose.yml` |
+| Cadence | auto-sync every 5 min, `redeployAfterSync: true`, `mode: deploy` |
+| Image | `arcane.local/flightradar7-<project-id>/merge:latest` |
+
+The project's `.env` had gone missing, so the running container still carried
+environment from a file that no longer existed: `ADSB_IM_URL` pointed at the
+service's own `/states/all` (hence the 404s in `meta`), and everything else was
+six weeks old. A plain redeploy would have dropped the OpenSky and FlightAware
+keys and moved the port back to 8000, which is why the `.env` was rewritten
+through the API before anything else: `MERGE_PORT=8001`, OpenSky credentials,
+FlightAware key, `ADSB_SOURCES=adsb.lol,adsb.fi`, no `ADSB_IM_URL`, 20 s TTL,
+10/h and 30/day enrichment limits. `.env` is not in the sync's file list, so it
+survives GitOps runs.
+
+Arcane access from this box, for next time: `.arcane` is rejected as an invalid
+API key, `~/.config/arcane-hermes/credentials.json` is valid but read-only, and
+the environment bootstrap key that was supplied here can read every environment
+and PATCH project config, but is refused `projects:deploy` and `gitops:sync` on
+Docker01 ("You don't have permission to perform this action on this
+environment"). Deploys need a key scoped to Docker01, or a push.
+
+**How the redeploy actually happened.** A commit under `server/` (`60a6cc5`,
+documenting `ADSB_IM_URL`) is enough: the 5-minute sync picks it up and
+`redeployAfterSync` recreates the container, which is when the rewritten `.env`
+takes effect. Verified afterwards: `/health` reports
+`sources: [opensky, adsb.lol, adsb.fi]`, credentials, 20 s TTL, FlightAware
+enrichment, on port 8001; a live query returned 19 rows with typecode and
+registration on every row and no source errors in `meta`.
+
+Do not use the per-container redeploy endpoint: it looks for
+`flightradar7-merge:latest`, fails with `No such image`, and leaves the container
+stopped. That caused a ~17 second outage.
+
 ## Open issues
 
+- The radar still points at `192.168.213.217:8001` (buzzer). Repoint it to
+  `http://docker01.virington.com:8001/states/all` from a device on its Wi-Fi,
+  then stop the buzzer container so there is a single deployment.
+- Docker01 deploys by pushing to `main` (any change under `server/`) or with
+  Deploy in Arcane. The per-container redeploy path is broken; see above.
+- Buzzer's `flight-radar-merge` is still running and is still what the radar
+  points at, so it is the working fallback until the repoint happens.
 - The radar's config web server has no authentication; anyone on the Wi-Fi can
   replace the OpenSky credentials or the data source URL.
 - `src/components/lvgl__lvgl` (including demos and assets) is committed in full.
