@@ -179,7 +179,8 @@ All settings are environment variables.
 
 | Variable                | Default                 | Description                                                                 |
 | ----------------------- | ----------------------- | --------------------------------------------------------------------------- |
-| `ADSB_SOURCES`          | `adsb.lol,adsb.fi`      | Comma separated: `adsb.lol`, `adsb.fi`, `tar1090`, `custom=<url>`.             |
+| `ADSB_SOURCES`          | `adsb.lol,adsb.fi`      | Comma separated: `adsb.im`, `adsb.lol`, `adsb.fi`, `tar1090`, `custom=<url>`. |
+| `ADSB_IM_URL`           | empty                   | Base URL of an adsb.im feeder, e.g. `http://adsb-feeder.local/v2`. `adsb.im` is skipped while this is empty. It must never point at this service's own `/states/all`: the source appends `/point/<lat>/<lon>/<nm>` to it, so a self-reference 404s on every merge. |
 | `TAR1090_URL`           | empty                   | Base URL of a local dump1090/tar1090 receiver, e.g. `http://pi.local:8080`.   |
 | `ADSB_LOL_URL`          | `https://api.adsb.lol/v2` | Override for testing.                                                      |
 | `ADSB_FI_URL`           | `https://opendata.adsb.fi/v2` | Override for testing.                                                  |
