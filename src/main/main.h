@@ -8,6 +8,8 @@ float GetRadarLon(void);
 float GetRadarRange(void);
 float GetRadarPoll(void);
 float GetAircraftCycle(void);
+float GetFunFactSeconds(void);
+void SetFunFactSeconds(float seconds);
 void ResetAircraftCycleTimer(void);
 
 void SetRadarSettings(

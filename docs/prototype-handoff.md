@@ -75,15 +75,17 @@ The right-hand card shows the callsign and type, altitude in feet, speed and
 compass direction, route (city names when the flight is known, otherwise the
 airline), status, and climb or descent in ft/min.
 
-The left panel holds the larger **Fun Fact**, which changes every 6 seconds and
-compares the aircraft to things like Mount Everest, the Empire State Building, a
-cheetah or the speed of sound. Below it, **Selected Plane** shows the distance
-and compass bearing from the radar centre plus the data age, and **Sky Right
-Now** shows how many planes are in range, the closest and the highest.
+The left panel holds the larger **Fun Fact**. It changes every 18 seconds by
+default and can be set to 3–120 seconds on the setup page. It compares the
+aircraft to things like Mount Everest, the Empire State Building, a cheetah or
+the speed of sound. Below it, **Selected Plane** shows the distance and compass
+bearing from the radar centre plus the data age, and **Sky Right Now** shows
+how many planes are in range, the closest and the highest.
 
 Auto-cycle is set to `0` (manual) on the board: use the on-screen `<` and `>`
 buttons to move between aircraft. Set it to `2`–`120` seconds on the setup page
-if you want it to rotate on its own.
+if you want it to rotate on its own. The same page sets the fun-fact rotation
+interval.
 
 `Aircraft: 0` means the location is wrong, the data source is unreachable, or
 the service has no coverage there. Check the serial log if you can.

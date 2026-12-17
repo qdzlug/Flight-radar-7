@@ -388,8 +388,12 @@ RSSI -70..-75): DHCP, DNS, two consecutive HTTP 200s from
 - `GET /selected` returns the card values as one text line, including bearing
   and data age; the config page shows it under Status. Useful for checking the
   card without looking at the panel.
-- The setup page now also sets `cycleSeconds` (0 = manual, 2–120 s) through
-  `POST /setlocation`; the board is set to 0 so a fact can be read.
+- The setup page now also sets `cycleSeconds` (0 = manual, 2–120 s) and
+  `factSeconds` (3–120 s) through `POST /setlocation`; the board is set to
+  cycle 0 so a fact can be read. The fact interval is stored as the `radar` /
+  `factsec` NVS blob, defaults to 18 s when absent, and updates the running
+  timer with `lv_timer_set_period` + `lv_timer_reset` under the LVGL lock.
+  `/status` reports it as `factSeconds`.
 - Fixed a selection bug: `radar_update_timer_cb` used `lvgl_port_lock(0)`, so
   whenever LVGL was busy the poll skipped `Radar_ReconcileSelection()`. With
   auto-cycle off that left `selectedAircraft = -1` forever. It now reconciles
@@ -408,7 +412,8 @@ The board at `/dev/ttyUSB0` (MAC `44:bd:8d:61:b9:e8`) runs the firmware built
 from this working tree and is configured with:
 
 - data source `http://docker01.virington.com:8001/states/all`
-- location 39.7392, -104.9903 (Denver), range 20 km, poll 20 s, auto-cycle 0
+- location 39.7392, -104.9903 (Denver), range 20 km, poll 20 s, auto-cycle 0,
+  fun-fact interval 18 s
 - saved Wi-Fi `Vicious` (WPA3-SAE)
 
 Its config page is `http://192.168.212.36/`; it has no authentication and is

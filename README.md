@@ -102,9 +102,11 @@ network. The page supports:
 
 - Uploading the OpenSky `credentials.json` file.
 - Setting or clearing the merge-service **data source URL**.
-- Setting the radar **latitude, longitude and sweep range (5-200 km)**.
-- A status line showing the aircraft count, current poll interval, internal
-  free heap and the active data source.
+- Setting the radar **latitude, longitude, sweep range (5-200 km)**,
+  **auto-cycle** (`0` = manual, `2`–`120` s) and **fun-fact rotation**
+  (`3`–`120` s, default 18 s).
+- A status line showing the aircraft count, poll interval, fact interval,
+  internal free heap and the active data source.
 
 There is no authentication on this page, so only run it on a trusted network.
 
@@ -124,7 +126,7 @@ The **left panel** is now the "fun" side:
 
 - **FUN FACT** — a large, rotating comparison such as "About 5 Empire State
   Buildings high!", "2 times faster than a cheetah!" or "Only 9 km from you!".
-  It changes every 6 seconds.
+  It changes every 18 seconds by default and is adjustable (3–120 s).
 - **SELECTED PLANE** — callsign and type, airline (or flight status/category),
   distance and compass bearing from the radar centre, and how old the data is.
 - **SKY RIGHT NOW** — how many aircraft are inside the circle, the closest one

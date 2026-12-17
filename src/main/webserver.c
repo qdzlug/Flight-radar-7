@@ -126,6 +126,7 @@ static esp_err_t SetLocationHandler(
     cJSON *lonItem = cJSON_GetObjectItem(root, "lon");
     cJSON *rangeItem = cJSON_GetObjectItem(root, "rangeKm");
     cJSON *cycleItem = cJSON_GetObjectItem(root, "cycleSeconds");
+    cJSON *factItem = cJSON_GetObjectItem(root, "factSeconds");
 
     double lat =
         cJSON_IsNumber(latItem)
@@ -146,6 +147,11 @@ static esp_err_t SetLocationHandler(
         cJSON_IsNumber(cycleItem)
             ? cycleItem->valuedouble
             : GetAircraftCycle();
+
+    double fact =
+        cJSON_IsNumber(factItem)
+            ? factItem->valuedouble
+            : GetFunFactSeconds();
 
     cJSON_Delete(root);
 
@@ -188,6 +194,18 @@ static esp_err_t SetLocationHandler(
         return ESP_FAIL;
     }
 
+    if (!isfinite(fact) ||
+        fact < 3.0 ||
+        fact > 120.0)
+    {
+        httpd_resp_send_err(
+            req,
+            HTTPD_400_BAD_REQUEST,
+            "Fact interval must be 3..120 seconds");
+
+        return ESP_FAIL;
+    }
+
     SetRadarSettings(
         (float)lat,
         (float)lon,
@@ -195,17 +213,20 @@ static esp_err_t SetLocationHandler(
         GetRadarPoll(),
         (float)cycle);
 
+    SetFunFactSeconds((float)fact);
+
     ESP_LOGI(
         TAG,
-        "Radar location set to %.5f, %.5f, range %.1f km, cycle %.1f s",
+        "Settings: %.5f, %.5f, range %.1f km, cycle %.1f s, fact %.1f s",
         lat,
         lon,
         range,
-        cycle);
+        cycle,
+        fact);
 
     httpd_resp_send(
         req,
-        "Location saved",
+        "Settings saved",
         HTTPD_RESP_USE_STRLEN);
 
     return ESP_OK;
@@ -226,13 +247,15 @@ static esp_err_t StatusHandler(
         json,
         sizeof(json),
         "{\"lat\":%.5f,\"lon\":%.5f,\"rangeKm\":%.1f,"
-        "\"pollSeconds\":%.1f,\"cycleSeconds\":%.1f,\"aircraft\":%d,"
+        "\"pollSeconds\":%.1f,\"cycleSeconds\":%.1f,"
+        "\"factSeconds\":%.1f,\"aircraft\":%d,"
         "\"internalHeap\":%u,\"dataUrl\":\"%s\"}",
         GetRadarLat(),
         GetRadarLon(),
         GetRadarRange(),
         GetRadarPoll(),
         GetAircraftCycle(),
+        GetFunFactSeconds(),
         gAircraftCount,
         (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
         dataUrl);
@@ -632,9 +655,9 @@ static esp_err_t RootHandler(
 
         "<h2>Radar Location</h2>"
 
-        "<p>Latitude, longitude, sweep range (5-200 km) and auto-cycle "
-        "(0 = off, 2-120 s) of the radar. The device starts at 0,0 until "
-        "this is set.</p>"
+        "<p>Latitude, longitude, sweep range (5-200 km), auto-cycle "
+        "(0 = off, 2-120 s) and fun-fact rotation (3-120 s). The device "
+        "starts at 0,0 until this is set.</p>"
 
         "<input type='number' id='lat' step='0.0001' "
         "style='width:120px' placeholder='lat'>"
@@ -648,8 +671,11 @@ static esp_err_t RootHandler(
         "<input type='number' id='cycle' min='0' max='120' step='1' "
         "style='width:120px' placeholder='cycle s'>"
 
+        "<input type='number' id='fact' min='3' max='120' step='1' "
+        "style='width:120px' placeholder='fact s'>"
+
         "<button type='button' "
-        "onclick='saveLocation()'>Save Location &amp; Range</button>"
+        "onclick='saveLocation()'>Save Settings</button>"
 
         "<h2>Status</h2>"
 
@@ -709,9 +735,12 @@ static esp_err_t RootHandler(
         "const cycle=parseFloat("
         "document.getElementById('cycle').value);"
 
+        "const fact=parseFloat("
+        "document.getElementById('fact').value);"
+
         "if(!isFinite(lat)||!isFinite(lon)||!isFinite(range)||"
-        "!isFinite(cycle)){"
-        "alert('Enter latitude, longitude, range and cycle');"
+        "!isFinite(cycle)||!isFinite(fact)){"
+        "alert('Enter latitude, longitude, range, cycle and fact');"
         "return;"
         "}"
 
@@ -721,7 +750,7 @@ static esp_err_t RootHandler(
         "'Content-Type':'application/json'"
         "},"
         "body:JSON.stringify({lat:lat,lon:lon,rangeKm:range,"
-        "cycleSeconds:cycle})"
+        "cycleSeconds:cycle,factSeconds:fact})"
         "});"
 
         "alert(await response.text());"
@@ -748,9 +777,12 @@ static esp_err_t RootHandler(
         "document.getElementById('cycle').value="
         "j.cycleSeconds;"
 
+        "document.getElementById('fact').value="
+        "j.factSeconds;"
+
         "document.getElementById('status').textContent="
         "`Aircraft: ${j.aircraft}  Internal heap: ${j.internalHeap} B  "
-        "Poll: ${j.pollSeconds}s`;"
+        "Poll: ${j.pollSeconds}s  Fact: ${j.factSeconds}s`;"
 
         "try{"
         "const s=await (await fetch('/selected')).json();"

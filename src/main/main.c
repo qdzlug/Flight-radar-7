@@ -38,6 +38,8 @@ static float radarLon = 77.7067f;
 static float radarRangeKm = 100.0f;
 static float radarPollSeconds = 25.0f;
 static float aircraftCycleSeconds = 0.0f;
+static float funFactSeconds = 18.0f;
+static lv_timer_t *funFactTimer = NULL;
 static uint32_t lastAircraftCycleMs = 0;
 
 // #define I2C_MASTER_NUM              I2C_NUM_0
@@ -179,6 +181,54 @@ void SaveRadarSettings(
             "commit=%s",
             esp_err_to_name(err));
 
+        nvs_close(handle);
+    }
+}
+
+static float LoadFunFactSeconds(void)
+{
+    nvs_handle_t handle;
+    float seconds = 18.0f;
+
+    if (nvs_open(
+            RADAR_NAMESPACE,
+            NVS_READONLY,
+            &handle) == ESP_OK)
+    {
+        size_t len = sizeof(seconds);
+
+        if (nvs_get_blob(
+                handle,
+                "factsec",
+                &seconds,
+                &len) != ESP_OK)
+        {
+            seconds = 18.0f;
+        }
+
+        nvs_close(handle);
+    }
+
+    return fminf(120.0f, fmaxf(3.0f, seconds));
+}
+
+static void SaveFunFactSecondsValue(
+    float seconds)
+{
+    nvs_handle_t handle;
+
+    if (nvs_open(
+            RADAR_NAMESPACE,
+            NVS_READWRITE,
+            &handle) == ESP_OK)
+    {
+        nvs_set_blob(
+            handle,
+            "factsec",
+            &seconds,
+            sizeof(seconds));
+
+        nvs_commit(handle);
         nvs_close(handle);
     }
 }
@@ -1517,6 +1567,37 @@ float GetAircraftCycle(void)
     return aircraftCycleSeconds;
 }
 
+float GetFunFactSeconds(void)
+{
+    return funFactSeconds;
+}
+
+void SetFunFactSeconds(
+    float seconds)
+{
+    funFactSeconds = fminf(120.0f, fmaxf(3.0f, seconds));
+
+    SaveFunFactSecondsValue(funFactSeconds);
+
+    if (funFactTimer)
+    {
+        if (lvgl_port_lock(-1))
+        {
+            lv_timer_set_period(
+                funFactTimer,
+                (uint32_t)(funFactSeconds * 1000.0f));
+
+            lv_timer_reset(funFactTimer);
+            lvgl_port_unlock();
+        }
+    }
+
+    ESP_LOGI(
+        "RADAR",
+        "Fun fact interval set to %.1f s",
+        funFactSeconds);
+}
+
 void SetRadarSettings(
     float lat,
     float lon,
@@ -2229,6 +2310,8 @@ void app_main()
 
     ESP_ERROR_CHECK(ret);
 
+    funFactSeconds = LoadFunFactSeconds();
+
     // Lock the mutex due to the LVGL APIs are not thread-safe
     if (lvgl_port_lock(-1))
     {
@@ -2252,10 +2335,11 @@ void app_main()
             250,
             NULL);
 
-        lv_timer_create(
-            fun_fact_timer_cb,
-            6000,
-            NULL);
+        funFactTimer =
+            lv_timer_create(
+                fun_fact_timer_cb,
+                (uint32_t)(funFactSeconds * 1000.0f),
+                NULL);
 
         lv_timer_create(
             left_info_timer_cb,
