@@ -50,6 +50,7 @@ bool OpenSky_Init(void);
 bool OpenSky_HasCredentials(void);
 bool OpenSky_HasDataSource(void);
 bool OpenSky_SetDataUrl(const char *url);
+void OpenSky_GetDataUrl(char *out, size_t size);
 
 bool OpenSky_GetAircraftJson(
     float minLat,

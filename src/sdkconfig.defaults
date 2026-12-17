@@ -13,6 +13,18 @@ CONFIG_SPIRAM_SPEED_80M=y
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
 CONFIG_FREERTOS_HZ=1000
-CONFIG_LV_MEM_SIZE_KILOBYTES=64
+CONFIG_LV_MEM_CUSTOM=y
 CONFIG_LV_USE_LOG=y
 CONFIG_LV_LOG_PRINTF=y
+
+# The 7" RGB panel, LVGL and the Wi-Fi driver all compete for the ~126 KiB of
+# internal RAM. With the defaults only ~10 KiB was free at boot and ~600 bytes
+# when the first HTTP request started, so Wi-Fi could not allocate TX frames
+# (wifi:m f null, ESP_ERR_HTTP_CONNECT). Trim the per-direction buffer pools;
+# the radar only polls once every 20 s.
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=6
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=16
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=16
+# The RGB panel bounce buffer is DMA-capable internal RAM; 4 lines is enough
+# for this static radar and frees ~10 KiB for Wi-Fi.
+CONFIG_EXAMPLE_LCD_RGB_BOUNCE_BUFFER_HEIGHT=4

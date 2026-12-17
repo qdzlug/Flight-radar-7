@@ -245,16 +245,40 @@ with OpenSky, adsb.lol and adsb.fi all answering.
 shows `Request URL: http://192.168.213.217:8001/states/all?...`, so the earlier
 uncertainty is resolved, and that endpoint is now the current build.
 
-**The board still cannot reach anything.** `connect() error: Host is
-unreachable` for `192.168.213.217:8001`, and `auth.opensky-network.org` fails
-with `getaddrinfo() returns 202`. So it is associated and has an address, but
-has no route to `192.168.213.0/23` and no working DNS. This is the same
-AP/VLAN isolation described for 2026-09-25, now with the target on buzzer.
+**The board's Wi-Fi link is broken, and it is not VLAN isolation.** Corrected
+diagnosis for 2026-11-29; the earlier "no route to 192.168.213.0/23" reading was
+wrong. With the added logging the board reports a correct lease on the 2.4 GHz
+radio:
 
-**The radar location is still `0,0`.** The request box is ±0.6306 in both axes
-and the serial log has no `Loaded radar settings` line, so the NVS location was
-either cleared or never set. Nothing will display correctly until lat/lon are
-set in Radar Settings.
+```
+IP: 192.168.212.36 mask: 255.255.254.0 gw: 192.168.213.1 DNS: 192.168.213.1
+AP 8c:ed:e1:7a:b3:89 ch=6 rssi=-72..-77
+```
+
+That is the right `/23`, the right gateway and the right DNS server. Yet it
+cannot use any of them: connects fail with `ESP_ERR_HTTP_CONNECT`, alternating
+between `Host is unreachable` and `select() timeout`, and
+`getaddrinfo() returns 202` for `auth.opensky-network.org`. Monitoring the wired
+segment with `tcpdump 'ether host 44:bd:8d:61:b9:e8'` during a boot that
+completed DHCP captured **zero frames** from the board.
+
+The AP is not at fault. Joining that exact BSSID (`8c:ed:e1:7a:b3:89`, ch 6,
+-53 dBm) from another machine puts the gateway (HTTP 301) and docker01
+(`/health` 200) within reach, and the board still answers neither ARP nor ping.
+So the fault is specific to the board's own link: it associates and completes
+DHCP, then its unicast traffic goes nowhere. Weak signal (-72 to -77 dBm, with
+the 5 GHz sibling of the same AP at -45) and a WPA2/WPA3 transition SSID are the
+two things to look at. DHCP is also intermittent: one boot never obtained an
+address within 20 s, another had one at 4.1 s.
+
+**Firmware now logs its network.** `wifi_event_handler` in `main.c` prints the
+netmask, gateway, DNS and the associated BSSID/channel/RSSI at
+`IP_EVENT_STA_GOT_IP`, which is what made the above visible.
+
+**The radar location is still `0,0`.** The boot log reports
+`Loaded radar settings: lat=0.0000, lon=0.0000, range=70.00 km, poll=20.0 s,
+cycle=2.0 s`, so the NVS location was either cleared or never set. Nothing will
+display correctly until lat/lon are set in Radar Settings.
 
 **docker01 is already Arcane-managed, and is now the canonical deployment.**
 
@@ -294,20 +318,85 @@ Do not use the per-container redeploy endpoint: it looks for
 `flightradar7-merge:latest`, fails with `No such image`, and leaves the container
 stopped. That caused a ~17 second outage.
 
+## Wi-Fi unicast failure fixed (2026-12-17)
+
+The board's "associates, gets DHCP, then no unicast" fault was **internal RAM
+exhaustion**, not WPA3 and not VLAN isolation. `wifi:m f null` is the Wi-Fi
+driver failing to allocate management/TX frames.
+
+Measured on the board with temporary heap logging:
+
+- at boot: 10,371 B internal free, largest block 6,656 B
+- just before the first HTTP request: 599 B free, largest block 288 B
+- after the fix: ~77 KB free at boot, ~50 KB during the request
+
+The main consumer was LVGL's static 64 KiB pool
+(`CONFIG_LV_MEM_SIZE_KILOBYTES=64`, `CONFIG_LV_MEM_CUSTOM` off), which lives in
+internal RAM. Next were the RGB panel bounce buffer (10 lines × 800 px × 2 B =
+16 KB, DMA/internal) and Wi-Fi's 32+32 dynamic RX/TX pools.
+
+Fix, in `sdkconfig` and `sdkconfig.defaults`:
+
+- `CONFIG_LV_MEM_CUSTOM=y`, so LVGL allocates from the heap. The allocator's
+  `CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=32768` then keeps at least 32 KiB of
+  internal RAM for Wi-Fi while LVGL spills into PSRAM.
+- `CONFIG_EXAMPLE_LCD_RGB_BOUNCE_BUFFER_HEIGHT=4` (was 10).
+- `CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=6`, `DYNAMIC_RX_BUFFER_NUM=16`,
+  `DYNAMIC_TX_BUFFER_NUM=16` (were 10/32/32).
+
+Do **not** set `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP`: on this ESP32-S3 it makes
+Wi-Fi init fail (`esf_buf_setup_static: alloc eb fail(10)`) and the board
+panic-loops.
+
+The 64 KiB OpenSky response buffer is now allocated explicitly with
+`heap_caps_malloc(..., MALLOC_CAP_SPIRAM)`, falling back to `malloc`.
+
+Verified end to end over WPA3-SAE on `Vicious` (BSSID `8c:ed:e1:7a:b3:89`,
+RSSI -70..-75): DHCP, DNS, two consecutive HTTP 200s from
+`http://docker01.virington.com:8001`, 50 aircraft parsed, zero `m f null`.
+
+## Browser setup additions (2026-12-17)
+
+- `GET /status` returns JSON: `lat`, `lon`, `rangeKm`, `pollSeconds`,
+  `aircraft`, `internalHeap`, `dataUrl`. The config page fetches it on load and
+  prefills the data-source field and location.
+- `POST /setlocation` with `{"lat":..,"lon":..}` validates the ranges and calls
+  `SetRadarSettings()`, so the radar can be recentred without the touchscreen.
+- `RootHandler`'s HTML is `static const` rather than a local array: at ~6 KB the
+  local copy overflowed the httpd task stack (4 KB) and reset the connection.
+
+## Prototype handoff state (2026-12-17)
+
+The board at `/dev/ttyUSB0` (MAC `44:bd:8d:61:b9:e8`) runs the firmware built
+from this working tree and is configured with:
+
+- data source `http://docker01.virington.com:8001/states/all`
+- location 39.7392, -104.9903 (Denver), range 70 km, poll 20 s
+- saved Wi-Fi `Vicious` (WPA3-SAE)
+
+Its config page is `http://192.168.212.36/`; it has no authentication and is
+reachable by anyone on the Wi-Fi.
+
+`docker01.virington.com` is LAN-only (192.168.213.78). A tester in another
+household needs a public route to the merge service. Options: a Cloudflare named
+tunnel on a `virington.com` hostname, a router port-forward plus DDNS, or direct
+OpenSky with credentials preloaded (no typecode or registration).
+
 ## Open issues
 
-- The radar still points at `192.168.213.217:8001` (buzzer). Repoint it to
-  `http://docker01.virington.com:8001/states/all` from a device on its Wi-Fi,
-  then stop the buzzer container so there is a single deployment.
+- The radar now points at `http://docker01.virington.com:8001/states/all`, but
+  that hostname only resolves on the LAN. A remote tester needs a public route;
+  see the handoff section above.
 - Docker01 deploys by pushing to `main` (any change under `server/`) or with
   Deploy in Arcane. The per-container redeploy path is broken; see above.
-- Buzzer's `flight-radar-merge` is still running and is still what the radar
-  points at, so it is the working fallback until the repoint happens.
+- Buzzer's `flight-radar-merge` is still running. It is no longer what the radar
+  points at, but it is a working fallback; stop it once the docker01 path has
+  been stable for a while.
 - The radar's config web server has no authentication; anyone on the Wi-Fi can
-  replace the OpenSky credentials or the data source URL.
+  replace the OpenSky credentials, the data source URL or the location.
 - `src/components/lvgl__lvgl` (including demos and assets) is committed in full.
-- OpenSky API credits are a per-day budget. The radar's default 25 s poll is
-  about 3,450 requests/day, which exceeds the 400/day anonymous quota, so
-  anonymous operation needs a longer poll interval or server-side credentials.
+- OpenSky API credits are a per-day budget. The radar's poll is 20 s on this
+  board, about 4,320 requests/day, which exceeds the 400/day anonymous quota,
+  so anonymous operation needs a longer poll interval or server-side credentials.
 - `SHOW_AIRCRAFT_LABELS` in `radar.c` and the port-overlap in `main.c` are
   pre-existing and untouched.

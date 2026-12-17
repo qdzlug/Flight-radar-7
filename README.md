@@ -87,6 +87,24 @@ The following settings can be configured directly on the touchscreen:
 
 These settings are automatically saved and restored after reboot.
 
+The same latitude and longitude can be set from the browser config page
+described below, which is easier than the touchscreen keypad.
+
+---
+
+## Web Configuration Page
+
+With the device on Wi-Fi, open `http://<device-ip>/` from a browser on the same
+network. The page supports:
+
+- Uploading the OpenSky `credentials.json` file.
+- Setting or clearing the merge-service **data source URL**.
+- Setting the radar **latitude and longitude**.
+- A status line showing the aircraft count, current poll interval, internal
+  free heap and the active data source.
+
+There is no authentication on this page, so only run it on a trusted network.
+
 ---
 
 ## Screens

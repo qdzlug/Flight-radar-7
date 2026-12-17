@@ -3,6 +3,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "esp_heap_caps.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -305,6 +306,27 @@ static esp_err_t HttpEventHandler(esp_http_client_event_t *evt)
         responseLength += evt->data_len;
         responseBuffer[responseLength] = '\0';
         break;
+    case HTTP_EVENT_ON_CONNECTED:
+        ESP_LOGI(
+            TAG,
+            "HTTP connected: internal heap=%u largest=%u",
+            (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+        break;
+    case HTTP_EVENT_ON_FINISH:
+        ESP_LOGI(
+            TAG,
+            "HTTP finished: internal heap=%u largest=%u",
+            (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+        break;
+    case HTTP_EVENT_ERROR:
+        ESP_LOGE(
+            TAG,
+            "HTTP error: internal heap=%u largest=%u",
+            (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+        break;
     default:
         break;
     }
@@ -500,12 +522,29 @@ bool OpenSky_Init(void)
 {
     responseCapacity = 65536;
 
+    ESP_LOGI(
+        "OpenSky",
+        "heap before response buffer: internal=%u largest=%u psram=%u",
+        (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+        (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+        (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+
     responseBuffer =
-        malloc(
-            responseCapacity);
+        heap_caps_malloc(
+            responseCapacity,
+            MALLOC_CAP_SPIRAM);
+
+    if (!responseBuffer)
+        responseBuffer = malloc(responseCapacity);
 
     if (!responseBuffer)
         return false;
+
+    ESP_LOGI(
+        "OpenSky",
+        "heap after response buffer: internal=%u largest=%u",
+        (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+        (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
 
     responseBuffer[0] = '\0';
 
@@ -683,6 +722,34 @@ bool OpenSky_SetDataUrl(
         dataUrl);
 
     return true;
+}
+
+void OpenSky_GetDataUrl(
+    char *out,
+    size_t size)
+{
+    if (!out || size == 0)
+    {
+        return;
+    }
+
+    out[0] = '\0';
+
+    if (!dataUrlLoaded)
+    {
+        LoadDataUrl();
+    }
+
+    DataUrlLock();
+
+    strncpy(
+        out,
+        dataUrl,
+        size - 1);
+
+    out[size - 1] = '\0';
+
+    DataUrlUnlock();
 }
 
 bool OpenSky_HasCredentials(void)

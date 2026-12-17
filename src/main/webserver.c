@@ -1,8 +1,12 @@
 #include "webserver.h"
 
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "esp_http_server.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 
 #include "nvs.h"
@@ -10,6 +14,7 @@
 
 #include "cJSON.h"
 
+#include "main.h"
 #include "opensky_client.h"
 
 static const char *TAG = "WEBSERVER";
@@ -43,6 +48,175 @@ static bool IsValidDataUrl(
     }
 
     return true;
+}
+
+/* Reads a small JSON request body into a NUL-terminated heap buffer. */
+static char *ReadRequestBody(
+    httpd_req_t *req,
+    int maxLength)
+{
+    int totalLen = req->content_len;
+
+    if (totalLen <= 0 ||
+        totalLen > maxLength)
+    {
+        return NULL;
+    }
+
+    char *buffer = malloc(totalLen + 1);
+
+    if (!buffer)
+    {
+        return NULL;
+    }
+
+    int received = 0;
+
+    while (received < totalLen)
+    {
+        int ret = httpd_req_recv(
+            req,
+            buffer + received,
+            totalLen - received);
+
+        if (ret <= 0)
+        {
+            free(buffer);
+            return NULL;
+        }
+
+        received += ret;
+    }
+
+    buffer[received] = '\0';
+
+    return buffer;
+}
+
+static esp_err_t SetLocationHandler(
+    httpd_req_t *req)
+{
+    char *body = ReadRequestBody(req, 256);
+
+    if (!body)
+    {
+        httpd_resp_send_err(
+            req,
+            HTTPD_400_BAD_REQUEST,
+            "Invalid request");
+
+        return ESP_FAIL;
+    }
+
+    cJSON *root = cJSON_Parse(body);
+
+    free(body);
+
+    if (!root)
+    {
+        httpd_resp_send_err(
+            req,
+            HTTPD_400_BAD_REQUEST,
+            "Invalid JSON");
+
+        return ESP_FAIL;
+    }
+
+    cJSON *latItem = cJSON_GetObjectItem(root, "lat");
+    cJSON *lonItem = cJSON_GetObjectItem(root, "lon");
+
+    double lat =
+        cJSON_IsNumber(latItem)
+            ? latItem->valuedouble
+            : NAN;
+
+    double lon =
+        cJSON_IsNumber(lonItem)
+            ? lonItem->valuedouble
+            : NAN;
+
+    cJSON_Delete(root);
+
+    if (!isfinite(lat) ||
+        !isfinite(lon) ||
+        lat < -90.0 ||
+        lat > 90.0 ||
+        lon < -180.0 ||
+        lon > 180.0)
+    {
+        httpd_resp_send_err(
+            req,
+            HTTPD_400_BAD_REQUEST,
+            "Latitude must be -90..90 and longitude -180..180");
+
+        return ESP_FAIL;
+    }
+
+    SetRadarSettings(
+        (float)lat,
+        (float)lon,
+        GetRadarRange(),
+        GetRadarPoll(),
+        GetAircraftCycle());
+
+    ESP_LOGI(
+        TAG,
+        "Radar location set to %.5f, %.5f",
+        lat,
+        lon);
+
+    httpd_resp_send(
+        req,
+        "Location saved",
+        HTTPD_RESP_USE_STRLEN);
+
+    return ESP_OK;
+}
+
+static esp_err_t StatusHandler(
+    httpd_req_t *req)
+{
+    char dataUrl[128];
+
+    OpenSky_GetDataUrl(
+        dataUrl,
+        sizeof(dataUrl));
+
+    char json[512];
+
+    int len = snprintf(
+        json,
+        sizeof(json),
+        "{\"lat\":%.5f,\"lon\":%.5f,\"rangeKm\":%.1f,"
+        "\"pollSeconds\":%.1f,\"aircraft\":%d,"
+        "\"internalHeap\":%u,\"dataUrl\":\"%s\"}",
+        GetRadarLat(),
+        GetRadarLon(),
+        GetRadarRange(),
+        GetRadarPoll(),
+        gAircraftCount,
+        (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+        dataUrl);
+
+    if (len < 0 ||
+        len >= (int)sizeof(json))
+    {
+        httpd_resp_send_err(
+            req,
+            HTTPD_500_INTERNAL_SERVER_ERROR,
+            "Status too long");
+
+        return ESP_FAIL;
+    }
+
+    httpd_resp_set_type(
+        req,
+        "application/json");
+
+    return httpd_resp_send(
+        req,
+        json,
+        HTTPD_RESP_USE_STRLEN);
 }
 
 static esp_err_t SetDataHandler(
@@ -347,7 +521,7 @@ static esp_err_t UploadHandler(
 static esp_err_t RootHandler(
     httpd_req_t *req)
 {
-    const char html[] =
+    static const char html[] =
         "<!DOCTYPE html>"
         "<html>"
         "<body>"
@@ -378,6 +552,24 @@ static esp_err_t RootHandler(
 
         "<button type='button' "
         "onclick='saveDataUrl()'>Save Data Source</button>"
+
+        "<h2>Radar Location</h2>"
+
+        "<p>Latitude and longitude of the radar centre. The device starts at "
+        "0,0 until this is set.</p>"
+
+        "<input type='number' id='lat' step='0.0001' "
+        "style='width:120px' placeholder='lat'>"
+
+        "<input type='number' id='lon' step='0.0001' "
+        "style='width:120px' placeholder='lon'>"
+
+        "<button type='button' "
+        "onclick='saveLocation()'>Save Location</button>"
+
+        "<h2>Status</h2>"
+
+        "<pre id='status'>loading...</pre>"
 
         "<script>"
         "async function uploadFile(){"
@@ -418,6 +610,56 @@ static esp_err_t RootHandler(
 
         "alert(await response.text());"
         "}"
+
+        "async function saveLocation(){"
+
+        "const lat=parseFloat("
+        "document.getElementById('lat').value);"
+
+        "const lon=parseFloat("
+        "document.getElementById('lon').value);"
+
+        "if(!isFinite(lat)||!isFinite(lon)){"
+        "alert('Enter latitude and longitude');"
+        "return;"
+        "}"
+
+        "const response=await fetch('/setlocation',{"
+        "method:'POST',"
+        "headers:{"
+        "'Content-Type':'application/json'"
+        "},"
+        "body:JSON.stringify({lat:lat,lon:lon})"
+        "});"
+
+        "alert(await response.text());"
+        "}"
+
+        "async function loadStatus(){"
+
+        "try{"
+        "const r=await fetch('/status');"
+        "const j=await r.json();"
+
+        "document.getElementById('dataUrl').value="
+        "j.dataUrl||'';"
+
+        "document.getElementById('lat').value="
+        "j.lat.toFixed(4);"
+
+        "document.getElementById('lon').value="
+        "j.lon.toFixed(4);"
+
+        "document.getElementById('status').textContent="
+        "`Aircraft: ${j.aircraft}  Internal heap: ${j.internalHeap} B  "
+        "Poll: ${j.pollSeconds}s`;"
+        "}catch(e){"
+        "document.getElementById('status').textContent="
+        "'Status unavailable';"
+        "}"
+        "}"
+
+        "window.addEventListener('load',loadStatus);"
         "</script>"
 
         "</body>"
@@ -468,6 +710,20 @@ esp_err_t StartWebServer(void)
             .handler = SetDataHandler,
             .user_ctx = NULL};
 
+    httpd_uri_t setlocation_uri =
+        {
+            .uri = "/setlocation",
+            .method = HTTP_POST,
+            .handler = SetLocationHandler,
+            .user_ctx = NULL};
+
+    httpd_uri_t status_uri =
+        {
+            .uri = "/status",
+            .method = HTTP_GET,
+            .handler = StatusHandler,
+            .user_ctx = NULL};
+
     httpd_register_uri_handler(
         server,
         &root_uri);
@@ -479,6 +735,14 @@ esp_err_t StartWebServer(void)
     httpd_register_uri_handler(
         server,
         &setdata_uri);
+
+    httpd_register_uri_handler(
+        server,
+        &setlocation_uri);
+
+    httpd_register_uri_handler(
+        server,
+        &status_uri);
 
     ESP_LOGI(
         TAG,

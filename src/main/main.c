@@ -11,6 +11,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_system.h"
+#include "esp_heap_caps.h"
 #include "esp_wifi.h"
 #include "esp_event.h"
 #include "esp_log.h"
@@ -672,8 +673,50 @@ static void wifi_event_handler(
 
         ESP_LOGW(
             "WIFI",
-            "IP: %s",
-            ipStr);
+            "IP: %s mask: " IPSTR " gw: " IPSTR,
+            ipStr,
+            IP2STR(&event->ip_info.netmask),
+            IP2STR(&event->ip_info.gw));
+
+        esp_netif_t *netif =
+            esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+        esp_netif_dns_info_t dnsInfo = {0};
+
+        if (netif &&
+            esp_netif_get_dns_info(
+                netif,
+                ESP_NETIF_DNS_MAIN,
+                &dnsInfo) == ESP_OK)
+        {
+            ESP_LOGW(
+                "WIFI",
+                "DNS: " IPSTR,
+                IP2STR(&dnsInfo.ip.u_addr.ip4));
+        }
+
+        wifi_ap_record_t apInfo = {0};
+
+        if (esp_wifi_sta_get_ap_info(&apInfo) == ESP_OK)
+        {
+            ESP_LOGW(
+                "WIFI",
+                "AP %02x:%02x:%02x:%02x:%02x:%02x ch=%d rssi=%d",
+                apInfo.bssid[0],
+                apInfo.bssid[1],
+                apInfo.bssid[2],
+                apInfo.bssid[3],
+                apInfo.bssid[4],
+                apInfo.bssid[5],
+                apInfo.primary,
+                apInfo.rssi);
+        }
+
+        ESP_LOGI(
+            "WIFI",
+            "heap at GOT_IP: internal=%u largest=%u psram=%u",
+            (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+            (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
 
         if (OpenSky_HasCredentials() || OpenSky_HasDataSource())
             lv_obj_add_flag(uic_DialogConfigReq, LV_OBJ_FLAG_HIDDEN);
