@@ -99,7 +99,7 @@ network. The page supports:
 
 - Uploading the OpenSky `credentials.json` file.
 - Setting or clearing the merge-service **data source URL**.
-- Setting the radar **latitude and longitude**.
+- Setting the radar **latitude, longitude and sweep range (5-200 km)**.
 - A status line showing the aircraft count, current poll interval, internal
   free heap and the active data source.
 

@@ -362,6 +362,7 @@ RSSI -70..-75): DHCP, DNS, two consecutive HTTP 200s from
   prefills the data-source field and location.
 - `POST /setlocation` with `{"lat":..,"lon":..}` validates the ranges and calls
   `SetRadarSettings()`, so the radar can be recentred without the touchscreen.
+  An optional `rangeKm` (5–200) changes the sweep radius at the same time.
 - `RootHandler`'s HTML is `static const` rather than a local array: at ~6 KB the
   local copy overflowed the httpd task stack (4 KB) and reset the connection.
 
@@ -371,7 +372,7 @@ The board at `/dev/ttyUSB0` (MAC `44:bd:8d:61:b9:e8`) runs the firmware built
 from this working tree and is configured with:
 
 - data source `http://docker01.virington.com:8001/states/all`
-- location 39.7392, -104.9903 (Denver), range 70 km, poll 20 s
+- location 39.7392, -104.9903 (Denver), range 20 km, poll 20 s
 - saved Wi-Fi `Vicious` (WPA3-SAE)
 
 Its config page is `http://192.168.212.36/`; it has no authentication and is

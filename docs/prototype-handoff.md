@@ -36,14 +36,16 @@ The page shows the current status and has three controls:
 - **Radar Data Source** — the URL of the merge service.
 - **Radar Location** — the latitude and longitude the radar is centred on.
 
-## 3. Set the location
+## 3. Set the location and range
 
 Enter the latitude and longitude of where the radar is sitting (or the area you
-want to watch) and press **Save Location**. The radar recentres immediately and
-saves the value to flash.
+want to watch), plus the sweep range in kilometres (5–200), then press
+**Save Location & Range**. The radar recentres immediately and saves the values
+to flash.
 
-Without this the radar stays at `0,0`, which is in the Gulf of Guinea, so it
-will show no aircraft.
+Without a location the radar stays at `0,0`, which is in the Gulf of Guinea, so
+it will show no aircraft. A shorter range fetches and draws fewer aircraft;
+20 km around Denver typically gives a handful, while 70 km gives dozens.
 
 ## 4. Set the data source
 

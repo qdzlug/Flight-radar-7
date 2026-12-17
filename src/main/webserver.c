@@ -124,6 +124,7 @@ static esp_err_t SetLocationHandler(
 
     cJSON *latItem = cJSON_GetObjectItem(root, "lat");
     cJSON *lonItem = cJSON_GetObjectItem(root, "lon");
+    cJSON *rangeItem = cJSON_GetObjectItem(root, "rangeKm");
 
     double lat =
         cJSON_IsNumber(latItem)
@@ -134,6 +135,13 @@ static esp_err_t SetLocationHandler(
         cJSON_IsNumber(lonItem)
             ? lonItem->valuedouble
             : NAN;
+
+    bool rangeSupplied = cJSON_IsNumber(rangeItem);
+
+    double range =
+        rangeSupplied
+            ? rangeItem->valuedouble
+            : GetRadarRange();
 
     cJSON_Delete(root);
 
@@ -152,18 +160,31 @@ static esp_err_t SetLocationHandler(
         return ESP_FAIL;
     }
 
+    if (!isfinite(range) ||
+        range < 5.0 ||
+        range > 200.0)
+    {
+        httpd_resp_send_err(
+            req,
+            HTTPD_400_BAD_REQUEST,
+            "Range must be 5..200 km");
+
+        return ESP_FAIL;
+    }
+
     SetRadarSettings(
         (float)lat,
         (float)lon,
-        GetRadarRange(),
+        (float)range,
         GetRadarPoll(),
         GetAircraftCycle());
 
     ESP_LOGI(
         TAG,
-        "Radar location set to %.5f, %.5f",
+        "Radar location set to %.5f, %.5f, range %.1f km",
         lat,
-        lon);
+        lon,
+        range);
 
     httpd_resp_send(
         req,
@@ -555,8 +576,8 @@ static esp_err_t RootHandler(
 
         "<h2>Radar Location</h2>"
 
-        "<p>Latitude and longitude of the radar centre. The device starts at "
-        "0,0 until this is set.</p>"
+        "<p>Latitude, longitude and sweep range (5-200 km) of the radar. "
+        "The device starts at 0,0 until this is set.</p>"
 
         "<input type='number' id='lat' step='0.0001' "
         "style='width:120px' placeholder='lat'>"
@@ -564,8 +585,11 @@ static esp_err_t RootHandler(
         "<input type='number' id='lon' step='0.0001' "
         "style='width:120px' placeholder='lon'>"
 
+        "<input type='number' id='range' min='5' max='200' step='1' "
+        "style='width:120px' placeholder='range km'>"
+
         "<button type='button' "
-        "onclick='saveLocation()'>Save Location</button>"
+        "onclick='saveLocation()'>Save Location &amp; Range</button>"
 
         "<h2>Status</h2>"
 
@@ -619,8 +643,11 @@ static esp_err_t RootHandler(
         "const lon=parseFloat("
         "document.getElementById('lon').value);"
 
-        "if(!isFinite(lat)||!isFinite(lon)){"
-        "alert('Enter latitude and longitude');"
+        "const range=parseFloat("
+        "document.getElementById('range').value);"
+
+        "if(!isFinite(lat)||!isFinite(lon)||!isFinite(range)){"
+        "alert('Enter latitude, longitude and range');"
         "return;"
         "}"
 
@@ -629,7 +656,7 @@ static esp_err_t RootHandler(
         "headers:{"
         "'Content-Type':'application/json'"
         "},"
-        "body:JSON.stringify({lat:lat,lon:lon})"
+        "body:JSON.stringify({lat:lat,lon:lon,rangeKm:range})"
         "});"
 
         "alert(await response.text());"
@@ -649,6 +676,9 @@ static esp_err_t RootHandler(
 
         "document.getElementById('lon').value="
         "j.lon.toFixed(4);"
+
+        "document.getElementById('range').value="
+        "j.rangeKm;"
 
         "document.getElementById('status').textContent="
         "`Aircraft: ${j.aircraft}  Internal heap: ${j.internalHeap} B  "
