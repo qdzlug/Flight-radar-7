@@ -619,6 +619,470 @@ static void UpdateFunFact(
         facts[funFactIndex % count]);
 }
 
+static float BearingDegrees(
+    float lat1,
+    float lon1,
+    float lat2,
+    float lon2)
+{
+    float dLon =
+        (lon2 - lon1) * (float)M_PI / 180.0f;
+
+    float y =
+        sinf(dLon) *
+        cosf(lat2 * (float)M_PI / 180.0f);
+
+    float x =
+        cosf(lat1 * (float)M_PI / 180.0f) *
+            sinf(lat2 * (float)M_PI / 180.0f) -
+        sinf(lat1 * (float)M_PI / 180.0f) *
+            cosf(lat2 * (float)M_PI / 180.0f) *
+            cosf(dLon);
+
+    float degrees =
+        atan2f(y, x) * 180.0f / (float)M_PI;
+
+    if (degrees < 0.0f)
+    {
+        degrees += 360.0f;
+    }
+
+    return degrees;
+}
+
+static lv_obj_t *leftFlightLabel = NULL;
+static lv_obj_t *leftAirlineLabel = NULL;
+static lv_obj_t *leftDistanceLabel = NULL;
+static lv_obj_t *leftUpdatedLabel = NULL;
+static lv_obj_t *leftSkyCountLabel = NULL;
+static lv_obj_t *leftSkyClosestLabel = NULL;
+static lv_obj_t *leftSkyHighestLabel = NULL;
+
+static lv_obj_t *CreateLeftCard(
+    lv_obj_t *parent,
+    int height)
+{
+    lv_obj_t *card =
+        lv_obj_create(parent);
+
+    lv_obj_remove_style_all(card);
+    lv_obj_set_width(card, lv_pct(100));
+    lv_obj_set_height(card, height);
+    lv_obj_clear_flag(
+        card,
+        LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+
+    ui_object_set_themeable_style_property(
+        card,
+        LV_PART_MAIN | LV_STATE_DEFAULT,
+        LV_STYLE_BG_COLOR,
+        _ui_theme_color_CardBG);
+
+    ui_object_set_themeable_style_property(
+        card,
+        LV_PART_MAIN | LV_STATE_DEFAULT,
+        LV_STYLE_BG_OPA,
+        _ui_theme_alpha_CardBG);
+
+    lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(
+        card,
+        LV_FLEX_ALIGN_START,
+        LV_FLEX_ALIGN_START,
+        LV_FLEX_ALIGN_START);
+
+    lv_obj_set_style_pad_all(
+        card,
+        8,
+        LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_pad_row(
+        card,
+        2,
+        LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    return card;
+}
+
+static lv_obj_t *CreateLeftLabel(
+    lv_obj_t *parent,
+    const char *text,
+    const lv_font_t *font,
+    uint32_t color,
+    int height,
+    lv_text_align_t align)
+{
+    lv_obj_t *label =
+        lv_label_create(parent);
+
+    lv_obj_set_width(label, lv_pct(100));
+
+    if (height > 0)
+    {
+        lv_obj_set_height(label, height);
+        lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
+    }
+    else
+    {
+        lv_obj_set_height(label, LV_SIZE_CONTENT);
+    }
+
+    lv_label_set_text(label, text);
+
+    lv_obj_set_style_text_font(
+        label,
+        font,
+        LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_text_color(
+        label,
+        lv_color_hex(color),
+        LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_text_align(
+        label,
+        align,
+        LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_text_opa(
+        label,
+        255,
+        LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    return label;
+}
+
+static void CreateLeftInfoPanel(void)
+{
+    if (!ui_ContainerLeft)
+    {
+        return;
+    }
+
+    /* The small fact card on the right is replaced by the big one here. */
+    if (ui_ContainerCard11)
+    {
+        lv_obj_add_flag(
+            ui_ContainerCard11,
+            LV_OBJ_FLAG_HIDDEN);
+    }
+
+    lv_obj_set_style_pad_left(
+        ui_ContainerLeft,
+        5,
+        LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_pad_right(
+        ui_ContainerLeft,
+        5,
+        LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_pad_top(
+        ui_ContainerLeft,
+        0,
+        LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_pad_bottom(
+        ui_ContainerLeft,
+        0,
+        LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_pad_row(
+        ui_ContainerLeft,
+        4,
+        LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_t *factCard =
+        CreateLeftCard(ui_ContainerLeft, 244);
+
+    CreateLeftLabel(
+        factCard,
+        "FUN FACT",
+        &lv_font_montserrat_12,
+        0xA8A8A8,
+        0,
+        LV_TEXT_ALIGN_LEFT);
+
+    lv_obj_t *factLabel =
+        CreateLeftLabel(
+            factCard,
+            "Look up!",
+            &lv_font_montserrat_20,
+            0x00F912,
+            108,
+            LV_TEXT_ALIGN_CENTER);
+
+    uic_LabelFunFact = factLabel;
+
+    CreateLeftLabel(
+        factCard,
+        "SELECTED PLANE",
+        &lv_font_montserrat_12,
+        0xA8A8A8,
+        0,
+        LV_TEXT_ALIGN_LEFT);
+
+    leftFlightLabel =
+        CreateLeftLabel(
+            factCard,
+            "No plane selected",
+            &lv_font_montserrat_16,
+            0xF98A00,
+            0,
+            LV_TEXT_ALIGN_LEFT);
+
+    leftAirlineLabel =
+        CreateLeftLabel(
+            factCard,
+            "",
+            &lv_font_montserrat_14,
+            0x00A4F9,
+            0,
+            LV_TEXT_ALIGN_LEFT);
+
+    leftDistanceLabel =
+        CreateLeftLabel(
+            factCard,
+            "",
+            &lv_font_montserrat_16,
+            0x00F912,
+            0,
+            LV_TEXT_ALIGN_LEFT);
+
+    leftUpdatedLabel =
+        CreateLeftLabel(
+            factCard,
+            "",
+            &lv_font_montserrat_12,
+            0xA8A8A8,
+            0,
+            LV_TEXT_ALIGN_LEFT);
+
+    lv_obj_t *skyCard =
+        CreateLeftCard(ui_ContainerLeft, 92);
+
+    CreateLeftLabel(
+        skyCard,
+        "SKY RIGHT NOW",
+        &lv_font_montserrat_12,
+        0xA8A8A8,
+        0,
+        LV_TEXT_ALIGN_LEFT);
+
+    leftSkyCountLabel =
+        CreateLeftLabel(
+            skyCard,
+            "No planes in range",
+            &lv_font_montserrat_14,
+            0x00F912,
+            0,
+            LV_TEXT_ALIGN_LEFT);
+
+    leftSkyClosestLabel =
+        CreateLeftLabel(
+            skyCard,
+            "Closest ---",
+            &lv_font_montserrat_14,
+            0x00A4F9,
+            0,
+            LV_TEXT_ALIGN_LEFT);
+
+    leftSkyHighestLabel =
+        CreateLeftLabel(
+            skyCard,
+            "Highest ---",
+            &lv_font_montserrat_14,
+            0xF98A00,
+            0,
+            LV_TEXT_ALIGN_LEFT);
+
+    lv_obj_update_layout(ui_ContainerLeft);
+
+    ESP_LOGI(
+        "UI",
+        "Left panel: h=%d header=%d fact y=%d h=%d sky y=%d h=%d bottom=%d",
+        (int)lv_obj_get_height(ui_ContainerLeft),
+        (int)lv_obj_get_height(ui_Container6),
+        (int)lv_obj_get_y(factCard),
+        (int)lv_obj_get_height(factCard),
+        (int)lv_obj_get_y(skyCard),
+        (int)lv_obj_get_height(skyCard),
+        (int)(lv_obj_get_y(skyCard) +
+              lv_obj_get_height(skyCard)));
+}
+
+static void UpdateLeftInfo(
+    const Aircraft *a)
+{
+    if (!leftFlightLabel)
+    {
+        return;
+    }
+
+    if (!a)
+    {
+        lv_label_set_text(leftFlightLabel, "No plane selected");
+        lv_label_set_text(leftAirlineLabel, "");
+        lv_label_set_text(leftDistanceLabel, "");
+        lv_label_set_text(leftUpdatedLabel, "");
+        return;
+    }
+
+    char buf[64];
+
+    if (a->type[0] != '\0')
+    {
+        snprintf(
+            buf,
+            sizeof(buf),
+            "%s %s",
+            a->callsign,
+            a->type);
+    }
+    else
+    {
+        snprintf(buf, sizeof(buf), "%s", a->callsign);
+    }
+
+    lv_label_set_text(leftFlightLabel, buf);
+
+    const char *airline =
+        AirlineForCallsign(a->callsign);
+
+    if (a->flightStatus[0] != '\0')
+    {
+        lv_label_set_text(leftAirlineLabel, a->flightStatus);
+    }
+    else if (airline)
+    {
+        lv_label_set_text(leftAirlineLabel, airline);
+    }
+    else
+    {
+        lv_label_set_text(
+            leftAirlineLabel,
+            GetCategoryName(a->category));
+    }
+
+    float distanceKm =
+        DistanceKm(
+            radarLat,
+            radarLon,
+            a->latitude,
+            a->longitude);
+
+    float bearing =
+        BearingDegrees(
+            radarLat,
+            radarLon,
+            a->latitude,
+            a->longitude);
+
+    snprintf(
+        buf,
+        sizeof(buf),
+        "%.0f km %s of you",
+        distanceKm,
+        CompassDirection(bearing));
+
+    lv_label_set_text(leftDistanceLabel, buf);
+
+    uint32_t now =
+        xTaskGetTickCount() * portTICK_PERIOD_MS;
+
+    uint32_t ageSeconds =
+        now > lastApiUpdateMs
+            ? (now - lastApiUpdateMs) / 1000
+            : 0;
+
+    snprintf(
+        buf,
+        sizeof(buf),
+        "Updated %u s ago",
+        (unsigned)ageSeconds);
+
+    lv_label_set_text(leftUpdatedLabel, buf);
+}
+
+static void UpdateSkySummary(void)
+{
+    if (!leftSkyCountLabel)
+    {
+        return;
+    }
+
+    int count = 0;
+    float closestKm = 1.0e9f;
+    float highestM = -1.0f;
+
+    for (int i = 0; i < gAircraftCount; i++)
+    {
+        Aircraft *a = &gAircraft[i];
+
+        if (!a->valid)
+        {
+            continue;
+        }
+
+        float distanceKm =
+            DistanceKm(
+                radarLat,
+                radarLon,
+                a->latitude,
+                a->longitude);
+
+        if (distanceKm > radarRangeKm)
+        {
+            continue;
+        }
+
+        count++;
+
+        if (distanceKm < closestKm)
+        {
+            closestKm = distanceKm;
+        }
+
+        if (a->altitude > highestM)
+        {
+            highestM = a->altitude;
+        }
+    }
+
+    char buf[48];
+
+    snprintf(buf, sizeof(buf), "%d planes in range", count);
+    lv_label_set_text(leftSkyCountLabel, buf);
+
+    if (count > 0)
+    {
+        snprintf(buf, sizeof(buf), "Closest %.0f km", closestKm);
+        lv_label_set_text(leftSkyClosestLabel, buf);
+
+        snprintf(
+            buf,
+            sizeof(buf),
+            "Highest %.0f ft",
+            highestM * 3.28084f);
+
+        lv_label_set_text(leftSkyHighestLabel, buf);
+    }
+    else
+    {
+        lv_label_set_text(leftSkyClosestLabel, "Closest ---");
+        lv_label_set_text(leftSkyHighestLabel, "Highest ---");
+    }
+}
+
+static void left_info_timer_cb(
+    lv_timer_t *t)
+{
+    UpdateLeftInfo(
+        Radar_GetSelectedAircraft());
+
+    UpdateSkySummary();
+}
+
 static void fun_fact_timer_cb(
     lv_timer_t *t)
 {
@@ -674,11 +1138,26 @@ void GetSelectedAircraftReadout(
             a->latitude,
             a->longitude);
 
+    float bearing =
+        BearingDegrees(
+            radarLat,
+            radarLon,
+            a->latitude,
+            a->longitude);
+
+    uint32_t now =
+        xTaskGetTickCount() * portTICK_PERIOD_MS;
+
+    uint32_t ageSeconds =
+        now > lastApiUpdateMs
+            ? (now - lastApiUpdateMs) / 1000
+            : 0;
+
     snprintf(
         out,
         size,
         "%s %s | %s > %s | %.0f ft | %.0f km/h %s | %+.0f ft/min | "
-        "%.0f km | %s",
+        "%.0f km %s | %us ago | %s",
         a->callsign,
         a->type,
         departure ? departure : "?",
@@ -688,6 +1167,8 @@ void GetSelectedAircraftReadout(
         CompassDirection(a->heading),
         a->verticalRate * 196.85f,
         distanceKm,
+        CompassDirection(bearing),
+        (unsigned)ageSeconds,
         fact);
 }
 
@@ -881,6 +1362,7 @@ void UpdateSelectedAircraftUI(void)
     }
 
     UpdateFunFact(a);
+    UpdateLeftInfo(a);
 }
 
 void setUICoords()
@@ -1751,6 +2233,7 @@ void app_main()
     if (lvgl_port_lock(-1))
     {
         ui_init();
+        CreateLeftInfoPanel();
         lv_timer_create(
             ui_status_timer_cb,
             500,
@@ -1772,6 +2255,11 @@ void app_main()
         lv_timer_create(
             fun_fact_timer_cb,
             6000,
+            NULL);
+
+        lv_timer_create(
+            left_info_timer_cb,
+            1000,
             NULL);
 
         Radar_SetCenter(

@@ -73,10 +73,13 @@ Within one poll interval (20 s by default):
 
 The right-hand card shows the callsign and type, altitude in feet, speed and
 compass direction, route (city names when the flight is known, otherwise the
-airline), status, climb or descent in ft/min, and a rotating **Fun Fact**.
+airline), status, and climb or descent in ft/min.
 
-The fun fact changes every 6 seconds and compares the aircraft to things like
-Mount Everest, the Empire State Building, a cheetah or the speed of sound.
+The left panel holds the larger **Fun Fact**, which changes every 6 seconds and
+compares the aircraft to things like Mount Everest, the Empire State Building, a
+cheetah or the speed of sound. Below it, **Selected Plane** shows the distance
+and compass bearing from the radar centre plus the data age, and **Sky Right
+Now** shows how many planes are in range, the closest and the highest.
 
 Auto-cycle is set to `0` (manual) on the board: use the on-screen `<` and `>`
 buttons to move between aircraft. Set it to `2`–`120` seconds on the setup page

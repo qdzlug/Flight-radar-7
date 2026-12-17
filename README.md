@@ -118,9 +118,19 @@ There is no authentication on this page, so only run it on a trusted network.
 - OpenSky API Configuration
 - Radar Settings
 
-### Reading the aircraft card
+### Reading the screen
 
-The panel on the right shows, top to bottom:
+The **left panel** is now the "fun" side:
+
+- **FUN FACT** — a large, rotating comparison such as "About 5 Empire State
+  Buildings high!", "2 times faster than a cheetah!" or "Only 9 km from you!".
+  It changes every 6 seconds.
+- **SELECTED PLANE** — callsign and type, airline (or flight status/category),
+  distance and compass bearing from the radar centre, and how old the data is.
+- **SKY RIGHT NOW** — how many aircraft are inside the circle, the closest one
+  in km, and the highest one in feet.
+
+The **right panel** keeps the per-aircraft numbers:
 
 - **Name** — callsign and ICAO type code.
 - **Altitude** — feet above sea level.
@@ -129,10 +139,7 @@ The panel on the right shows, top to bottom:
   merge service supplied them, otherwise the airline, otherwise the country.
 - **Status / Category** — flight status, or the aircraft category when no
   status is available.
-- **Climb / Descending / Climb** — vertical speed in ft/min, or "Level".
-- **Fun Fact** — a rotating comparison such as "About 5 Empire State Buildings
-  high!", "3 times faster than a cheetah!" or "Only 8 km from you!". It changes
-  every 6 seconds.
+- **Climb / Descending** — vertical speed in ft/min, or "Level".
 
 The web setup page also has an **auto-cycle** setting: `0` keeps the selected
 aircraft until you press the on-screen arrows, while `2`–`120` rotates through

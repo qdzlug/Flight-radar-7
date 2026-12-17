@@ -39,6 +39,7 @@ extern lv_obj_t * ui_LabelCraftCategory;
 extern lv_obj_t * ui_ContainerCard10;
 extern lv_obj_t * ui_Label26;
 extern lv_obj_t * ui_LabelCraftHeading;
+extern lv_obj_t * ui_ContainerCard11;
 extern lv_obj_t * ui_PanelRadar;
 extern lv_obj_t * ui_Imageradar;
 extern void ui_event_ButtonLeft(lv_event_t * e);

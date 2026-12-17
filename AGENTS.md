@@ -375,12 +375,19 @@ RSSI -70..-75): DHCP, DNS, two consecutive HTTP 200s from
   table) and falls back to the codes when the pair would overflow the 190 px
   card. With only one endpoint it shows "From X" or "To X"; with neither it
   shows the airline (callsign-prefix table) or the origin country.
-- A seventh card, **Fun Fact**, rotates every 6 s through altitude, speed,
-  climb, distance, route, aircraft type, airline and tail-number comparisons
-  (`BuildFunFacts` in `main.c`).
-- `GET /selected` returns the same values as one text line; the config page
-  shows it under Status. Useful for checking the card without looking at the
-  panel.
+- The **Fun Fact** lives on the left side of the screen, not in the right
+  panel. `CreateLeftInfoPanel()` (in `main.c`, called after `ui_init()`)
+  builds it programmatically inside `ui_ContainerLeft`: a large 20 px rotating
+  fact, a **Selected Plane** block (callsign/type, airline or status, distance
+  and bearing, data age) and a **Sky Right Now** block (planes in range count,
+  closest, highest). The generated right-side fact card
+  (`ui_ContainerCard11`) is hidden and `uic_LabelFunFact` is repointed at the
+  left label.
+- The left card layout logs once at boot: `Left panel: h=408 ... bottom=398`,
+  so there is a 10 px bottom margin.
+- `GET /selected` returns the card values as one text line, including bearing
+  and data age; the config page shows it under Status. Useful for checking the
+  card without looking at the panel.
 - The setup page now also sets `cycleSeconds` (0 = manual, 2–120 s) through
   `POST /setlocation`; the board is set to 0 so a fact can be read.
 - Fixed a selection bug: `radar_update_timer_cb` used `lvgl_port_lock(0)`, so
