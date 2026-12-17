@@ -29,3 +29,6 @@ server/data/
 .opensky
 .arcane
 .codex/
+
+# Locally built firmware images for handoff
+/dist/
