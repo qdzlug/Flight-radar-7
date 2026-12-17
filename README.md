@@ -19,7 +19,10 @@ Video tutorial:
 - 🛩️ Previous/Next aircraft selection
 - ⭐ Selected aircraft highlighting
 - 🏷️ Optional aircraft labels
-- 🌍 Configurable radar center coordinates
+- 🌍 Configurable radar center coordinates and range
+- 🗺️ Route, airline and flight status when the merge service has them
+- ⬆️ Climb and descent rate in feet per minute
+- 🧒 Rotating "fun fact" comparisons for younger plane spotters
 - 📶 WiFi captive portal setup
 - 🔑 Secure API credential storage
 - 💾 Settings saved in NVS
@@ -114,6 +117,26 @@ There is no authentication on this page, so only run it on a trusted network.
 - WiFi Setup
 - OpenSky API Configuration
 - Radar Settings
+
+### Reading the aircraft card
+
+The panel on the right shows, top to bottom:
+
+- **Name** — callsign and ICAO type code.
+- **Altitude** — feet above sea level.
+- **Speed** — km/h plus a compass direction.
+- **Route / Airline / Origin** — origin and destination city names when the
+  merge service supplied them, otherwise the airline, otherwise the country.
+- **Status / Category** — flight status, or the aircraft category when no
+  status is available.
+- **Climb / Descending / Climb** — vertical speed in ft/min, or "Level".
+- **Fun Fact** — a rotating comparison such as "About 5 Empire State Buildings
+  high!", "3 times faster than a cheetah!" or "Only 8 km from you!". It changes
+  every 6 seconds.
+
+The web setup page also has an **auto-cycle** setting: `0` keeps the selected
+aircraft until you press the on-screen arrows, while `2`–`120` rotates through
+the aircraft automatically.
 
 ---
 

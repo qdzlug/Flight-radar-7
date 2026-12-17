@@ -69,11 +69,25 @@ Within one poll interval (20 s by default):
 
 - The **Status** block on the setup page shows a non-zero `Aircraft` count.
 - Targets appear on the radar sweep.
-- Tapping an aircraft (or using Previous/Next) shows its details, including the
-  type code and registration when the merge service supplied them.
+- Tapping an aircraft (or using Previous/Next) shows its details.
+
+The right-hand card shows the callsign and type, altitude in feet, speed and
+compass direction, route (city names when the flight is known, otherwise the
+airline), status, climb or descent in ft/min, and a rotating **Fun Fact**.
+
+The fun fact changes every 6 seconds and compares the aircraft to things like
+Mount Everest, the Empire State Building, a cheetah or the speed of sound.
+
+Auto-cycle is set to `0` (manual) on the board: use the on-screen `<` and `>`
+buttons to move between aircraft. Set it to `2`–`120` seconds on the setup page
+if you want it to rotate on its own.
 
 `Aircraft: 0` means the location is wrong, the data source is unreachable, or
 the service has no coverage there. Check the serial log if you can.
+
+Route data depends on the FlightAware enrichment budget on the merge service.
+When it is not available the card shows the airline or the aircraft's country
+instead, and the rest of the card still works.
 
 ## Troubleshooting
 

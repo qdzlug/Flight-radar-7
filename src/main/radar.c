@@ -58,8 +58,6 @@ void Radar_ReconcileSelection(void)
     strcpy(
         selectedIcao24,
         gAircraft[0].icao24);
-
-    UpdateSelectedAircraftUI();
 }
 
 Aircraft *Radar_GetSelectedAircraft(void)

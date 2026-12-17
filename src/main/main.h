@@ -1,4 +1,7 @@
+#include <stddef.h>
+
 void UpdateSelectedAircraftUI(void);
+void GetSelectedAircraftReadout(char *out, size_t size);
 
 float GetRadarLat(void);
 float GetRadarLon(void);

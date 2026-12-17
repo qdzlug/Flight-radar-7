@@ -217,6 +217,480 @@ static const char *GetCategoryName(
     }
 }
 
+typedef struct
+{
+    const char *code;
+    const char *city;
+} AirportCity;
+
+static const AirportCity airportCities[] =
+{
+    {"DEN", "Denver"}, {"PHX", "Phoenix"}, {"LAX", "Los Angeles"},
+    {"APA", "Centennial"}, {"BJC", "Broomfield"}, {"FNL", "Fort Collins"},
+    {"GJT", "Grand Junction"}, {"DRO", "Durango"}, {"HDN", "Steamboat"},
+    {"MTJ", "Montrose"}, {"PUB", "Pueblo"}, {"LXV", "Leadville"},
+    {"CEZ", "Cortez"}, {"ALS", "Alamosa"},
+    {"SFO", "San Francisco"}, {"SEA", "Seattle"}, {"PDX", "Portland"},
+    {"LAS", "Las Vegas"}, {"SLC", "Salt Lake City"}, {"ORD", "Chicago"},
+    {"MDW", "Chicago"}, {"DFW", "Dallas"}, {"DAL", "Dallas"},
+    {"IAH", "Houston"}, {"HOU", "Houston"}, {"ATL", "Atlanta"},
+    {"JFK", "New York"}, {"LGA", "New York"}, {"EWR", "Newark"},
+    {"BOS", "Boston"}, {"DCA", "Washington"}, {"IAD", "Washington"},
+    {"BWI", "Baltimore"}, {"MIA", "Miami"}, {"FLL", "Fort Lauderdale"},
+    {"MCO", "Orlando"}, {"TPA", "Tampa"}, {"MSP", "Minneapolis"},
+    {"DTW", "Detroit"}, {"CLE", "Cleveland"}, {"STL", "St. Louis"},
+    {"MCI", "Kansas City"}, {"AUS", "Austin"}, {"SAT", "San Antonio"},
+    {"SAN", "San Diego"}, {"OAK", "Oakland"}, {"SJC", "San Jose"},
+    {"SMF", "Sacramento"}, {"RNO", "Reno"}, {"ABQ", "Albuquerque"},
+    {"COS", "Colorado Springs"}, {"EGE", "Vail"}, {"ASE", "Aspen"},
+    {"BZN", "Bozeman"}, {"JAC", "Jackson"}, {"HNL", "Honolulu"},
+    {"ANC", "Anchorage"}, {"MEM", "Memphis"}, {"BNA", "Nashville"},
+    {"RDU", "Raleigh"}, {"PHL", "Philadelphia"}, {"PIT", "Pittsburgh"},
+    {"IND", "Indianapolis"}, {"CMH", "Columbus"}, {"MKE", "Milwaukee"},
+    {"OMA", "Omaha"}, {"OKC", "Oklahoma City"}, {"TUL", "Tulsa"},
+    {"MSY", "New Orleans"}, {"JAX", "Jacksonville"}, {"RSW", "Fort Myers"},
+    {"SRQ", "Sarasota"}, {"BUF", "Buffalo"}, {"ALB", "Albany"},
+    {"PWM", "Portland"}, {"BDL", "Hartford"}, {"PVD", "Providence"},
+    {"CYYZ", "Toronto"}, {"CYVR", "Vancouver"}, {"EGLL", "London"},
+    {"EHAM", "Amsterdam"}, {"EDDF", "Frankfurt"}, {"LFPG", "Paris"},
+    {"LEMD", "Madrid"}, {"LIRF", "Rome"}, {"LSZH", "Zurich"},
+    {"LOWW", "Vienna"}, {"EKCH", "Copenhagen"}, {"ENGM", "Oslo"},
+    {"ESSA", "Stockholm"}, {"OMDB", "Dubai"}, {"VHHH", "Hong Kong"},
+    {"RJTT", "Tokyo"}, {"RJAA", "Tokyo"}, {"ZBAA", "Beijing"},
+    {"ZSPD", "Shanghai"}, {"WSSS", "Singapore"}, {"YSSY", "Sydney"},
+    {"YMML", "Melbourne"}, {"NZAA", "Auckland"}, {"MMMX", "Mexico City"},
+    {"MMUN", "Cancun"}, {"VIDP", "Delhi"}, {"VABB", "Mumbai"},
+    {"FAOR", "Johannesburg"},
+};
+
+static const AirportCity typeNames[] =
+{
+    {"A319", "Airbus A320"}, {"A320", "Airbus A320"}, {"A321", "Airbus A320"},
+    {"A20N", "Airbus A320"}, {"A21N", "Airbus A320"}, {"A333", "Airbus widebody"},
+    {"A332", "Airbus widebody"}, {"A359", "Airbus A350"}, {"A35K", "Airbus A350"},
+    {"B737", "Boeing 737"}, {"B738", "Boeing 737"}, {"B739", "Boeing 737"},
+    {"B38M", "Boeing 737 MAX"}, {"B39M", "Boeing 737 MAX"}, {"B73X", "Boeing 737"},
+    {"B752", "Boeing 757"}, {"B753", "Boeing 757"}, {"B763", "Boeing 767"},
+    {"B764", "Boeing 767"}, {"B772", "Boeing 777"}, {"B77W", "Boeing 777"},
+    {"B788", "Boeing 787"}, {"B789", "Boeing 787"}, {"B78X", "Boeing 787"},
+    {"B744", "Boeing 747"}, {"B748", "Boeing 747"},
+    {"E170", "Embraer jet"}, {"E175", "Embraer jet"}, {"E190", "Embraer jet"},
+    {"E195", "Embraer jet"}, {"E75L", "Embraer jet"},
+    {"CRJ2", "CRJ regional jet"}, {"CRJ7", "CRJ regional jet"},
+    {"CRJ9", "CRJ regional jet"}, {"CRJX", "CRJ regional jet"},
+    {"C172", "small propeller plane"}, {"C152", "small propeller plane"},
+    {"C182", "small propeller plane"}, {"C206", "small propeller plane"},
+    {"SR22", "small propeller plane"}, {"S22T", "small propeller plane"},
+    {"DA40", "Diamond trainer"}, {"DA42", "Diamond twin"},
+    {"M20P", "Mooney"}, {"M20T", "Mooney"},
+    {"PA28", "small propeller plane"}, {"PA44", "small twin-engine plane"},
+    {"BE36", "Beechcraft Bonanza"}, {"BE20", "Beechcraft King Air"},
+    {"C25A", "private jet"}, {"C25B", "private jet"}, {"C25C", "private jet"},
+    {"C56X", "private jet"}, {"C68A", "private jet"}, {"C680", "private jet"},
+    {"C750", "Citation jet"}, {"E50P", "Embraer private jet"},
+    {"E55P", "Embraer private jet"}, {"PC12", "Pilatus turboprop"},
+    {"TBM8", "TBM turboprop"}, {"TBM9", "TBM turboprop"},
+    {"H60", "helicopter"}, {"H64", "helicopter"}, {"H65", "helicopter"},
+    {"H47", "helicopter"}, {"B407", "helicopter"}, {"B429", "helicopter"},
+    {"AS50", "helicopter"}, {"EC45", "helicopter"}, {"R44", "helicopter"},
+    {"R66", "helicopter"}, {"H135", "helicopter"}, {"H145", "helicopter"},
+    {"UH60", "helicopter"}, {"C130", "C-130 transport"}, {"GLID", "glider"},
+};
+
+static const AirportCity airlineNames[] =
+{
+    {"UAL", "United Airlines"}, {"SWA", "Southwest"}, {"DAL", "Delta"},
+    {"AAL", "American Airlines"}, {"ASA", "Alaska Airlines"},
+    {"JBU", "JetBlue"}, {"FFT", "Frontier"}, {"SKW", "SkyWest"},
+    {"RPA", "Republic Airways"}, {"ENY", "Envoy Air"},
+    {"EDV", "Endeavor Air"}, {"FDX", "FedEx"}, {"UPS", "UPS"},
+    {"ACA", "Air Canada"}, {"WJA", "WestJet"}, {"BAW", "British Airways"},
+    {"DLH", "Lufthansa"}, {"AFR", "Air France"}, {"KLM", "KLM"},
+    {"UAE", "Emirates"}, {"QTR", "Qatar Airways"}, {"SIA", "Singapore Airlines"},
+    {"ANA", "ANA"}, {"JAL", "Japan Airlines"}, {"CPA", "Cathay Pacific"},
+    {"QFA", "Qantas"}, {"AMX", "Aeromexico"}, {"VOI", "Volaris"},
+};
+
+static const char *LookupName(
+    const AirportCity *table,
+    size_t count,
+    const char *code)
+{
+    if (!code || code[0] == '\0')
+    {
+        return NULL;
+    }
+
+    for (size_t i = 0; i < count; i++)
+    {
+        if (strcmp(table[i].code, code) == 0)
+        {
+            return table[i].city;
+        }
+    }
+
+    /* US ICAO codes are the IATA code with a leading K, e.g. KDEN -> DEN. */
+    if (code[0] == 'K' && strlen(code) == 4)
+    {
+        return LookupName(
+            table,
+            count,
+            code + 1);
+    }
+
+    return NULL;
+}
+
+static const char *CityForAirport(
+    const char *code)
+{
+    const char *city =
+        LookupName(
+            airportCities,
+            sizeof(airportCities) / sizeof(airportCities[0]),
+            code);
+
+    return city ? city : (code && code[0] ? code : NULL);
+}
+
+static const char *FriendlyType(
+    const char *type)
+{
+    return LookupName(
+        typeNames,
+        sizeof(typeNames) / sizeof(typeNames[0]),
+        type);
+}
+
+static const char *AirlineForCallsign(
+    const char *callsign)
+{
+    if (!callsign || strlen(callsign) < 3)
+    {
+        return NULL;
+    }
+
+    char prefix[4];
+
+    prefix[0] = callsign[0];
+    prefix[1] = callsign[1];
+    prefix[2] = callsign[2];
+    prefix[3] = '\0';
+
+    return LookupName(
+        airlineNames,
+        sizeof(airlineNames) / sizeof(airlineNames[0]),
+        prefix);
+}
+
+static const char *CompassDirection(
+    float heading)
+{
+    static const char *directions[] =
+        {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+
+    int index =
+        ((int)((heading + 22.5f) / 45.0f)) % 8;
+
+    if (index < 0)
+    {
+        index += 8;
+    }
+
+    return directions[index];
+}
+
+static float DistanceKm(
+    float lat1,
+    float lon1,
+    float lat2,
+    float lon2)
+{
+    const float earthRadiusKm = 6371.0f;
+
+    float dLat =
+        (lat2 - lat1) * (float)M_PI / 180.0f;
+
+    float dLon =
+        (lon2 - lon1) * (float)M_PI / 180.0f;
+
+    float a =
+        sinf(dLat / 2.0f) * sinf(dLat / 2.0f) +
+        cosf(lat1 * (float)M_PI / 180.0f) *
+            cosf(lat2 * (float)M_PI / 180.0f) *
+            sinf(dLon / 2.0f) * sinf(dLon / 2.0f);
+
+    return 2.0f * earthRadiusKm * atan2f(sqrtf(a), sqrtf(1.0f - a));
+}
+
+#define FUN_FACT_MAX 8
+#define FUN_FACT_LEN 72
+
+static int funFactIndex = 0;
+
+static int BuildFunFacts(
+    const Aircraft *a,
+    char facts[FUN_FACT_MAX][FUN_FACT_LEN])
+{
+    int n = 0;
+
+    float altFt =
+        a->altitude * 3.28084f;
+
+    float kmh =
+        a->velocity * 3.6f;
+
+    float mph =
+        kmh * 0.621371f;
+
+    float fpm =
+        a->verticalRate * 196.85f;
+
+    float distanceKm =
+        DistanceKm(
+            radarLat,
+            radarLon,
+            a->latitude,
+            a->longitude);
+
+    if (altFt > 29032.0f)
+    {
+        snprintf(facts[n++], FUN_FACT_LEN, "Higher than Mt. Everest!");
+    }
+    else if (altFt > 2906.0f)
+    {
+        snprintf(
+            facts[n++],
+            FUN_FACT_LEN,
+            "About %.0f Empire State Buildings high!",
+            altFt / 1453.0f);
+    }
+    else if (altFt > 2717.0f)
+    {
+        snprintf(facts[n++], FUN_FACT_LEN, "Higher than the Burj Khalifa!");
+    }
+    else if (altFt > 1453.0f)
+    {
+        snprintf(facts[n++], FUN_FACT_LEN, "Higher than the Empire State Building!");
+    }
+    else if (altFt > 100.0f)
+    {
+        snprintf(
+            facts[n++],
+            FUN_FACT_LEN,
+            "Flying %.0f ft above the ground",
+            altFt);
+    }
+
+    if (mph > 700.0f)
+    {
+        snprintf(facts[n++], FUN_FACT_LEN, "Nearly the speed of sound!");
+    }
+    else if (mph > 140.0f)
+    {
+        snprintf(
+            facts[n++],
+            FUN_FACT_LEN,
+            "%.0f times faster than a cheetah!",
+            mph / 70.0f);
+    }
+    else if (mph > 60.0f)
+    {
+        snprintf(facts[n++], FUN_FACT_LEN, "Faster than a highway car!");
+    }
+    else if (mph > 5.0f)
+    {
+        snprintf(facts[n++], FUN_FACT_LEN, "Cruising at %.0f mph", mph);
+    }
+
+    if (fpm > 150.0f)
+    {
+        snprintf(
+            facts[n++],
+            FUN_FACT_LEN,
+            "Climbing %.0f ft every minute!",
+            fpm);
+    }
+    else if (fpm < -150.0f)
+    {
+        snprintf(
+            facts[n++],
+            FUN_FACT_LEN,
+            "Descending %.0f ft every minute!",
+            -fpm);
+    }
+    else if (a->altitude > 100.0f)
+    {
+        snprintf(facts[n++], FUN_FACT_LEN, "Flying level right now");
+    }
+
+    if (distanceKm < 2.0f)
+    {
+        snprintf(facts[n++], FUN_FACT_LEN, "It is right overhead!");
+    }
+    else
+    {
+        snprintf(
+            facts[n++],
+            FUN_FACT_LEN,
+            "Only %.0f km from you!",
+            distanceKm);
+    }
+
+    const char *arrivalCity =
+        CityForAirport(a->arrivalAirport);
+
+    const char *departureCity =
+        CityForAirport(a->departureAirport);
+
+    if (arrivalCity && a->arrivalAirport[0])
+    {
+        snprintf(
+            facts[n++],
+            FUN_FACT_LEN,
+            "On its way to %s",
+            arrivalCity);
+    }
+    else if (departureCity && a->departureAirport[0])
+    {
+        snprintf(
+            facts[n++],
+            FUN_FACT_LEN,
+            "It took off from %s",
+            departureCity);
+    }
+
+    const char *friendlyType =
+        FriendlyType(a->type);
+
+    if (friendlyType)
+    {
+        snprintf(
+            facts[n++],
+            FUN_FACT_LEN,
+            "It is a %s",
+            friendlyType);
+    }
+
+    const char *airline =
+        AirlineForCallsign(a->callsign);
+
+    if (airline && n < FUN_FACT_MAX)
+    {
+        snprintf(
+            facts[n++],
+            FUN_FACT_LEN,
+            "Flying for %s",
+            airline);
+    }
+
+    if (a->reg[0] && n < FUN_FACT_MAX)
+    {
+        snprintf(
+            facts[n++],
+            FUN_FACT_LEN,
+            "Tail number %s",
+            a->reg);
+    }
+
+    return n;
+}
+
+static void UpdateFunFact(
+    const Aircraft *a)
+{
+    char facts[FUN_FACT_MAX][FUN_FACT_LEN];
+
+    int count =
+        BuildFunFacts(
+            a,
+            facts);
+
+    if (count <= 0)
+    {
+        lv_label_set_text(
+            uic_LabelFunFact,
+            "Look up!");
+        return;
+    }
+
+    lv_label_set_text(
+        uic_LabelFunFact,
+        facts[funFactIndex % count]);
+}
+
+static void fun_fact_timer_cb(
+    lv_timer_t *t)
+{
+    funFactIndex++;
+
+    Aircraft *a =
+        Radar_GetSelectedAircraft();
+
+    if (a)
+    {
+        UpdateFunFact(a);
+    }
+}
+
+void GetSelectedAircraftReadout(
+    char *out,
+    size_t size)
+{
+    if (!out || size == 0)
+    {
+        return;
+    }
+
+    Aircraft *a =
+        Radar_GetSelectedAircraft();
+
+    if (!a)
+    {
+        snprintf(out, size, "no aircraft selected");
+        return;
+    }
+
+    char facts[FUN_FACT_MAX][FUN_FACT_LEN];
+
+    int count =
+        BuildFunFacts(
+            a,
+            facts);
+
+    const char *fact =
+        count > 0 ? facts[funFactIndex % count] : "Look up!";
+
+    const char *departure =
+        CityForAirport(a->departureAirport);
+
+    const char *arrival =
+        CityForAirport(a->arrivalAirport);
+
+    float distanceKm =
+        DistanceKm(
+            radarLat,
+            radarLon,
+            a->latitude,
+            a->longitude);
+
+    snprintf(
+        out,
+        size,
+        "%s %s | %s > %s | %.0f ft | %.0f km/h %s | %+.0f ft/min | "
+        "%.0f km | %s",
+        a->callsign,
+        a->type,
+        departure ? departure : "?",
+        arrival ? arrival : "?",
+        a->altitude * 3.28084f,
+        a->velocity * 3.6f,
+        CompassDirection(a->heading),
+        a->verticalRate * 196.85f,
+        distanceKm,
+        fact);
+}
+
 void UpdateSelectedAircraftUI(void)
 {
     lv_label_set_text_fmt(
@@ -247,19 +721,33 @@ void UpdateSelectedAircraftUI(void)
             a->callsign);
     }
 
-    if (a->departureAirport[0] != '\0' ||
+    if (a->departureAirport[0] != '\0' &&
         a->arrivalAirport[0] != '\0')
     {
         const char *departure =
-            a->departureAirport[0] != '\0' ? a->departureAirport : "---";
+            CityForAirport(a->departureAirport);
         const char *arrival =
-            a->arrivalAirport[0] != '\0' ? a->arrivalAirport : "---";
+            CityForAirport(a->arrivalAirport);
+
+        const char *departureLabel =
+            departure ? departure : "---";
+
+        const char *arrivalLabel =
+            arrival ? arrival : "---";
+
+        /* Full city names read better, but fall back to the codes when a
+         * long pair would overflow the 190 px card. */
+        if (strlen(departureLabel) + strlen(arrivalLabel) > 16)
+        {
+            departureLabel = a->departureAirport;
+            arrivalLabel = a->arrivalAirport;
+        }
 
         lv_label_set_text_fmt(
             uic_LabelCraftOrigin,
             "%s > %s",
-            departure,
-            arrival);
+            departureLabel,
+            arrivalLabel);
 
         if (a->estimatedArrival > 0)
         {
@@ -277,12 +765,47 @@ void UpdateSelectedAircraftUI(void)
             lv_label_set_text(ui_Label20, "Route");
         }
     }
+    else if (a->arrivalAirport[0] != '\0')
+    {
+        const char *arrival =
+            CityForAirport(a->arrivalAirport);
+
+        lv_label_set_text(ui_Label20, "Route");
+        lv_label_set_text_fmt(
+            uic_LabelCraftOrigin,
+            "To %s",
+            arrival ? arrival : a->arrivalAirport);
+    }
+    else if (a->departureAirport[0] != '\0')
+    {
+        const char *departure =
+            CityForAirport(a->departureAirport);
+
+        lv_label_set_text(ui_Label20, "Route");
+        lv_label_set_text_fmt(
+            uic_LabelCraftOrigin,
+            "From %s",
+            departure ? departure : a->departureAirport);
+    }
     else
     {
-        lv_label_set_text(ui_Label20, "Origin");
-        lv_label_set_text(
-            uic_LabelCraftOrigin,
-            a->originCountry);
+        const char *airline =
+            AirlineForCallsign(a->callsign);
+
+        if (airline)
+        {
+            lv_label_set_text(ui_Label20, "Airline");
+            lv_label_set_text(
+                uic_LabelCraftOrigin,
+                airline);
+        }
+        else
+        {
+            lv_label_set_text(ui_Label20, "Origin");
+            lv_label_set_text(
+                uic_LabelCraftOrigin,
+                a->originCountry);
+        }
     }
 
     char buf[64];
@@ -290,8 +813,9 @@ void UpdateSelectedAircraftUI(void)
     snprintf(
         buf,
         sizeof(buf),
-        "%.0f km/h",
-        a->velocity * 3.6f);
+        "%.0f km/h %s",
+        a->velocity * 3.6f,
+        CompassDirection(a->heading));
 
     lv_label_set_text(
         uic_LabelCraftSpeed,
@@ -307,14 +831,35 @@ void UpdateSelectedAircraftUI(void)
         uic_LabelCraftAlt,
         buf);
 
-    snprintf(
-        buf,
-        sizeof(buf),
-        "%.0f°",
-        a->heading);
+    float fpm =
+        a->verticalRate * 196.85f;
+
+    if (fpm > 100.0f)
+    {
+        lv_label_set_text(ui_Label26, "Climbing");
+        snprintf(
+            buf,
+            sizeof(buf),
+            "+%.0f ft/min",
+            fpm);
+    }
+    else if (fpm < -100.0f)
+    {
+        lv_label_set_text(ui_Label26, "Descending");
+        snprintf(
+            buf,
+            sizeof(buf),
+            "%.0f ft/min",
+            fpm);
+    }
+    else
+    {
+        lv_label_set_text(ui_Label26, "Climb");
+        snprintf(buf, sizeof(buf), "Level");
+    }
 
     lv_label_set_text(
-        uic_LabelCraftHeading,
+        uic_LabelCraftClimb,
         buf);
 
     if (a->flightStatus[0] != '\0')
@@ -334,6 +879,8 @@ void UpdateSelectedAircraftUI(void)
             GetCategoryName(
                 a->category));
     }
+
+    UpdateFunFact(a);
 }
 
 void setUICoords()
@@ -1119,9 +1666,12 @@ static void radar_update_timer_cb(void *pvParameters)
                     xTaskGetTickCount() *
                     portTICK_PERIOD_MS;
 
-                if (lvgl_port_lock(0))
+                /* Selection only touches plain state, so reconcile even if
+                 * the UI lock is busy; the caller below does the UI update. */
+                Radar_ReconcileSelection();
+
+                if (lvgl_port_lock(-1))
                 {
-                    Radar_ReconcileSelection();
                     UpdateSelectedAircraftUI();
 
                     Radar_Refresh();
@@ -1217,6 +1767,11 @@ void app_main()
         lv_timer_create(
             aircraft_cycle_timer_cb,
             250,
+            NULL);
+
+        lv_timer_create(
+            fun_fact_timer_cb,
+            6000,
             NULL);
 
         Radar_SetCenter(

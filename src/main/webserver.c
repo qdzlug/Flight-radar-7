@@ -125,6 +125,7 @@ static esp_err_t SetLocationHandler(
     cJSON *latItem = cJSON_GetObjectItem(root, "lat");
     cJSON *lonItem = cJSON_GetObjectItem(root, "lon");
     cJSON *rangeItem = cJSON_GetObjectItem(root, "rangeKm");
+    cJSON *cycleItem = cJSON_GetObjectItem(root, "cycleSeconds");
 
     double lat =
         cJSON_IsNumber(latItem)
@@ -136,12 +137,15 @@ static esp_err_t SetLocationHandler(
             ? lonItem->valuedouble
             : NAN;
 
-    bool rangeSupplied = cJSON_IsNumber(rangeItem);
-
     double range =
-        rangeSupplied
+        cJSON_IsNumber(rangeItem)
             ? rangeItem->valuedouble
             : GetRadarRange();
+
+    double cycle =
+        cJSON_IsNumber(cycleItem)
+            ? cycleItem->valuedouble
+            : GetAircraftCycle();
 
     cJSON_Delete(root);
 
@@ -172,19 +176,32 @@ static esp_err_t SetLocationHandler(
         return ESP_FAIL;
     }
 
+    if (!isfinite(cycle) ||
+        (cycle != 0.0 &&
+         (cycle < 2.0 || cycle > 120.0)))
+    {
+        httpd_resp_send_err(
+            req,
+            HTTPD_400_BAD_REQUEST,
+            "Cycle must be 0 (off) or 2..120 seconds");
+
+        return ESP_FAIL;
+    }
+
     SetRadarSettings(
         (float)lat,
         (float)lon,
         (float)range,
         GetRadarPoll(),
-        GetAircraftCycle());
+        (float)cycle);
 
     ESP_LOGI(
         TAG,
-        "Radar location set to %.5f, %.5f, range %.1f km",
+        "Radar location set to %.5f, %.5f, range %.1f km, cycle %.1f s",
         lat,
         lon,
-        range);
+        range,
+        cycle);
 
     httpd_resp_send(
         req,
@@ -209,12 +226,13 @@ static esp_err_t StatusHandler(
         json,
         sizeof(json),
         "{\"lat\":%.5f,\"lon\":%.5f,\"rangeKm\":%.1f,"
-        "\"pollSeconds\":%.1f,\"aircraft\":%d,"
+        "\"pollSeconds\":%.1f,\"cycleSeconds\":%.1f,\"aircraft\":%d,"
         "\"internalHeap\":%u,\"dataUrl\":\"%s\"}",
         GetRadarLat(),
         GetRadarLon(),
         GetRadarRange(),
         GetRadarPoll(),
+        GetAircraftCycle(),
         gAircraftCount,
         (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
         dataUrl);
@@ -226,6 +244,44 @@ static esp_err_t StatusHandler(
             req,
             HTTPD_500_INTERNAL_SERVER_ERROR,
             "Status too long");
+
+        return ESP_FAIL;
+    }
+
+    httpd_resp_set_type(
+        req,
+        "application/json");
+
+    return httpd_resp_send(
+        req,
+        json,
+        HTTPD_RESP_USE_STRLEN);
+}
+
+static esp_err_t SelectedHandler(
+    httpd_req_t *req)
+{
+    char readout[256];
+
+    GetSelectedAircraftReadout(
+        readout,
+        sizeof(readout));
+
+    char json[320];
+
+    int len = snprintf(
+        json,
+        sizeof(json),
+        "{\"selected\":\"%s\"}",
+        readout);
+
+    if (len < 0 ||
+        len >= (int)sizeof(json))
+    {
+        httpd_resp_send_err(
+            req,
+            HTTPD_500_INTERNAL_SERVER_ERROR,
+            "Readout too long");
 
         return ESP_FAIL;
     }
@@ -576,8 +632,9 @@ static esp_err_t RootHandler(
 
         "<h2>Radar Location</h2>"
 
-        "<p>Latitude, longitude and sweep range (5-200 km) of the radar. "
-        "The device starts at 0,0 until this is set.</p>"
+        "<p>Latitude, longitude, sweep range (5-200 km) and auto-cycle "
+        "(0 = off, 2-120 s) of the radar. The device starts at 0,0 until "
+        "this is set.</p>"
 
         "<input type='number' id='lat' step='0.0001' "
         "style='width:120px' placeholder='lat'>"
@@ -587,6 +644,9 @@ static esp_err_t RootHandler(
 
         "<input type='number' id='range' min='5' max='200' step='1' "
         "style='width:120px' placeholder='range km'>"
+
+        "<input type='number' id='cycle' min='0' max='120' step='1' "
+        "style='width:120px' placeholder='cycle s'>"
 
         "<button type='button' "
         "onclick='saveLocation()'>Save Location &amp; Range</button>"
@@ -646,8 +706,12 @@ static esp_err_t RootHandler(
         "const range=parseFloat("
         "document.getElementById('range').value);"
 
-        "if(!isFinite(lat)||!isFinite(lon)||!isFinite(range)){"
-        "alert('Enter latitude, longitude and range');"
+        "const cycle=parseFloat("
+        "document.getElementById('cycle').value);"
+
+        "if(!isFinite(lat)||!isFinite(lon)||!isFinite(range)||"
+        "!isFinite(cycle)){"
+        "alert('Enter latitude, longitude, range and cycle');"
         "return;"
         "}"
 
@@ -656,7 +720,8 @@ static esp_err_t RootHandler(
         "headers:{"
         "'Content-Type':'application/json'"
         "},"
-        "body:JSON.stringify({lat:lat,lon:lon,rangeKm:range})"
+        "body:JSON.stringify({lat:lat,lon:lon,rangeKm:range,"
+        "cycleSeconds:cycle})"
         "});"
 
         "alert(await response.text());"
@@ -680,9 +745,18 @@ static esp_err_t RootHandler(
         "document.getElementById('range').value="
         "j.rangeKm;"
 
+        "document.getElementById('cycle').value="
+        "j.cycleSeconds;"
+
         "document.getElementById('status').textContent="
         "`Aircraft: ${j.aircraft}  Internal heap: ${j.internalHeap} B  "
         "Poll: ${j.pollSeconds}s`;"
+
+        "try{"
+        "const s=await (await fetch('/selected')).json();"
+        "document.getElementById('status').textContent+="
+        "'\\nSelected: '+s.selected;"
+        "}catch(e){}"
         "}catch(e){"
         "document.getElementById('status').textContent="
         "'Status unavailable';"
@@ -754,6 +828,13 @@ esp_err_t StartWebServer(void)
             .handler = StatusHandler,
             .user_ctx = NULL};
 
+    httpd_uri_t selected_uri =
+        {
+            .uri = "/selected",
+            .method = HTTP_GET,
+            .handler = SelectedHandler,
+            .user_ctx = NULL};
+
     httpd_register_uri_handler(
         server,
         &root_uri);
@@ -773,6 +854,10 @@ esp_err_t StartWebServer(void)
     httpd_register_uri_handler(
         server,
         &status_uri);
+
+    httpd_register_uri_handler(
+        server,
+        &selected_uri);
 
     ESP_LOGI(
         TAG,

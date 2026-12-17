@@ -366,13 +366,42 @@ RSSI -70..-75): DHCP, DNS, two consecutive HTTP 200s from
 - `RootHandler`'s HTML is `static const` rather than a local array: at ~6 KB the
   local copy overflowed the httpd task stack (4 KB) and reset the connection.
 
+## Aircraft card additions (2026-12-17)
+
+- The Heading card is now a **Climb/Descending** card driven by
+  `verticalRate` (m/s × 196.85 → ft/min); below ±150 ft/min it shows "Level".
+  Compass direction was moved into the Speed card.
+- The route card now prefers city names (`CityForAirport`, a static ICAO/IATA
+  table) and falls back to the codes when the pair would overflow the 190 px
+  card. With only one endpoint it shows "From X" or "To X"; with neither it
+  shows the airline (callsign-prefix table) or the origin country.
+- A seventh card, **Fun Fact**, rotates every 6 s through altitude, speed,
+  climb, distance, route, aircraft type, airline and tail-number comparisons
+  (`BuildFunFacts` in `main.c`).
+- `GET /selected` returns the same values as one text line; the config page
+  shows it under Status. Useful for checking the card without looking at the
+  panel.
+- The setup page now also sets `cycleSeconds` (0 = manual, 2–120 s) through
+  `POST /setlocation`; the board is set to 0 so a fact can be read.
+- Fixed a selection bug: `radar_update_timer_cb` used `lvgl_port_lock(0)`, so
+  whenever LVGL was busy the poll skipped `Radar_ReconcileSelection()`. With
+  auto-cycle off that left `selectedAircraft = -1` forever. It now reconciles
+  outside the lock and waits for the UI lock (`-1`).
+
+Route coverage is limited by the FlightAware budget: docker01 is configured
+for 10 requests/hour and 30/day, so only a few flights per hour get route and
+status. `meta`/`/health` report `budget_skips`. Raising
+`ENRICHMENT_MAX_REQUESTS_PER_HOUR` and `..._PER_DAY` in the Arcane `.env` (or
+moving enrichment to an on-demand request for the selected aircraft) would
+improve it.
+
 ## Prototype handoff state (2026-12-17)
 
 The board at `/dev/ttyUSB0` (MAC `44:bd:8d:61:b9:e8`) runs the firmware built
 from this working tree and is configured with:
 
 - data source `http://docker01.virington.com:8001/states/all`
-- location 39.7392, -104.9903 (Denver), range 20 km, poll 20 s
+- location 39.7392, -104.9903 (Denver), range 20 km, poll 20 s, auto-cycle 0
 - saved Wi-Fi `Vicious` (WPA3-SAE)
 
 Its config page is `http://192.168.212.36/`; it has no authentication and is

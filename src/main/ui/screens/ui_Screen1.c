@@ -16,7 +16,8 @@ lv_obj_t * uic_ButtonLeft;
 lv_obj_t * uic_LabelRange;
 lv_obj_t * uic_Imageradar;
 lv_obj_t * uic_PanelRadar;
-lv_obj_t * uic_LabelCraftHeading;
+lv_obj_t * uic_LabelCraftClimb;
+lv_obj_t * uic_LabelFunFact;
 lv_obj_t * uic_LabelCraftCategory;
 lv_obj_t * uic_LabelCraftOrigin;
 lv_obj_t * uic_LabelCraftSpeed;
@@ -52,6 +53,9 @@ lv_obj_t * ui_LabelCraftCategory = NULL;
 lv_obj_t * ui_ContainerCard10 = NULL;
 lv_obj_t * ui_Label26 = NULL;
 lv_obj_t * ui_LabelCraftHeading = NULL;
+lv_obj_t * ui_ContainerCard11 = NULL;
+lv_obj_t * ui_LabelFunFactTitle = NULL;
+lv_obj_t * ui_LabelFunFact = NULL;
 lv_obj_t * ui_PanelRadar = NULL;
 lv_obj_t * ui_Imageradar = NULL;
 lv_obj_t * ui_ButtonLeft = NULL;
@@ -378,7 +382,7 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_height(ui_Label26, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_Label26, 10);
     lv_obj_set_y(ui_Label26, 2);
-    lv_label_set_text(ui_Label26, "Heading");
+    lv_label_set_text(ui_Label26, "Climb");
     ui_object_set_themeable_style_property(ui_Label26, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_TEXT_COLOR,
                                            _ui_theme_color_Gray);
     ui_object_set_themeable_style_property(ui_Label26, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_TEXT_OPA,
@@ -391,10 +395,45 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_x(ui_LabelCraftHeading, 0);
     lv_obj_set_y(ui_LabelCraftHeading, 5);
     lv_obj_set_align(ui_LabelCraftHeading, LV_ALIGN_CENTER);
-    lv_label_set_text(ui_LabelCraftHeading, "East");
+    lv_label_set_text(ui_LabelCraftHeading, "Level");
     lv_obj_set_style_text_color(ui_LabelCraftHeading, lv_color_hex(0x00A4F9), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_LabelCraftHeading, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_LabelCraftHeading, &lv_font_montserrat_16, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_ContainerCard11 = lv_obj_create(ui_PanelRight);
+    lv_obj_remove_style_all(ui_ContainerCard11);
+    lv_obj_set_height(ui_ContainerCard11, 50);
+    lv_obj_set_width(ui_ContainerCard11, lv_pct(100));
+    lv_obj_clear_flag(ui_ContainerCard11, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    ui_object_set_themeable_style_property(ui_ContainerCard11, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_BG_COLOR,
+                                           _ui_theme_color_CardBG);
+    ui_object_set_themeable_style_property(ui_ContainerCard11, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_BG_OPA,
+                                           _ui_theme_alpha_CardBG);
+
+    ui_LabelFunFactTitle = lv_label_create(ui_ContainerCard11);
+    lv_obj_set_width(ui_LabelFunFactTitle, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_LabelFunFactTitle, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_LabelFunFactTitle, 10);
+    lv_obj_set_y(ui_LabelFunFactTitle, 2);
+    lv_label_set_text(ui_LabelFunFactTitle, "Fun Fact");
+    ui_object_set_themeable_style_property(ui_LabelFunFactTitle, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_TEXT_COLOR,
+                                           _ui_theme_color_Gray);
+    ui_object_set_themeable_style_property(ui_LabelFunFactTitle, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_TEXT_OPA,
+                                           _ui_theme_alpha_Gray);
+    lv_obj_set_style_text_font(ui_LabelFunFactTitle, &lv_font_montserrat_12, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_LabelFunFact = lv_label_create(ui_ContainerCard11);
+    lv_obj_set_width(ui_LabelFunFact, 180);
+    lv_obj_set_height(ui_LabelFunFact, 34);
+    lv_obj_set_x(ui_LabelFunFact, 0);
+    lv_obj_set_y(ui_LabelFunFact, 14);
+    lv_obj_set_align(ui_LabelFunFact, LV_ALIGN_TOP_MID);
+    lv_label_set_long_mode(ui_LabelFunFact, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(ui_LabelFunFact, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_label_set_text(ui_LabelFunFact, "Look up!");
+    lv_obj_set_style_text_color(ui_LabelFunFact, lv_color_hex(0x00F912), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_LabelFunFact, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_LabelFunFact, &lv_font_montserrat_12, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_PanelRadar = lv_obj_create(ui_Screen1);
     lv_obj_set_width(ui_PanelRadar, 400);
@@ -618,7 +657,8 @@ void ui_Screen1_screen_init(void)
     uic_LabelCraftSpeed = ui_LabelCraftSpeed;
     uic_LabelCraftOrigin = ui_LabelCraftOrigin;
     uic_LabelCraftCategory = ui_LabelCraftCategory;
-    uic_LabelCraftHeading = ui_LabelCraftHeading;
+    uic_LabelCraftClimb = ui_LabelCraftHeading;
+    uic_LabelFunFact = ui_LabelFunFact;
     uic_PanelRadar = ui_PanelRadar;
     uic_Imageradar = ui_Imageradar;
     uic_ButtonLeft = ui_ButtonLeft;
@@ -672,8 +712,12 @@ void ui_Screen1_screen_destroy(void)
     ui_LabelCraftCategory = NULL;
     ui_ContainerCard10 = NULL;
     ui_Label26 = NULL;
-    uic_LabelCraftHeading = NULL;
+    uic_LabelCraftClimb = NULL;
     ui_LabelCraftHeading = NULL;
+    ui_ContainerCard11 = NULL;
+    ui_LabelFunFactTitle = NULL;
+    uic_LabelFunFact = NULL;
+    ui_LabelFunFact = NULL;
     uic_PanelRadar = NULL;
     ui_PanelRadar = NULL;
     uic_Imageradar = NULL;
