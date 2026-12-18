@@ -141,7 +141,7 @@ The **left panel** is now the "fun" side:
 
 The **right panel** keeps the per-aircraft numbers:
 
-- **Name** — callsign and ICAO type code.
+- **Name** — callsign (or registration/ICAO hex when there is no callsign).
 - **Altitude** — feet above sea level.
 - **Speed** — km/h plus a compass direction.
 - **Route / Airline / Origin** — origin and destination city names when the
@@ -149,6 +149,8 @@ The **right panel** keeps the per-aircraft numbers:
 - **Status / Category** — flight status, or the aircraft category when no
   status is available.
 - **Climb / Descending** — vertical speed in ft/min, or "Level".
+- **Type** — friendly aircraft type and ICAO code at the bottom of the panel,
+  e.g. `Airbus A320 (A320)` or `helicopter (B407)`.
 
 The web setup page also has an **auto-cycle** setting: `0` keeps the selected
 aircraft until you press the on-screen arrows, while `2`–`120` rotates through

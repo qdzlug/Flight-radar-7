@@ -380,11 +380,15 @@ RSSI -70..-75): DHCP, DNS, two consecutive HTTP 200s from
   builds it programmatically inside `ui_ContainerLeft`: a large 20 px rotating
   fact, a **Selected Plane** block (callsign/type, airline or status, distance
   and bearing, data age) and a **Sky Right Now** block (planes in range count,
-  closest, highest). The generated right-side fact card
-  (`ui_ContainerCard11`) is hidden and `uic_LabelFunFact` is repointed at the
-  left label.
-- The left card layout logs once at boot: `Left panel: h=408 ... bottom=398`,
-  so there is a 10 px bottom margin.
+  closest, highest). `uic_LabelFunFact` is repointed at the left fact label.
+- The bottom card of the right panel (formerly the hidden fact card) is now
+  the **Type** card: `ui_ContainerCardType` / `ui_LabelCraftType`. The Name
+  card shows only the callsign (falling back to registration or ICAO hex), and
+  the Type card shows the friendly name plus ICAO code, e.g.
+  `Airbus A320 (A320)` or `helicopter (B407)`. The panel has seven 50 px cards
+  and still fits.
+- Both card layouts log once at boot: `Left panel: h=408 ... bottom=398` and
+  `Right panel: h=408 type y=... bottom=...`.
 - `GET /selected` returns the card values as one text line, including bearing
   and data age; the config page shows it under Status. Useful for checking the
   card without looking at the panel.

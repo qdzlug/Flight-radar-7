@@ -78,9 +78,11 @@ Within one poll interval (20 s by default):
 - Targets appear on the radar sweep.
 - Tapping an aircraft (or using Previous/Next) shows its details.
 
-The right-hand card shows the callsign and type, altitude in feet, speed and
+The right-hand card starts with the callsign, then altitude in feet, speed and
 compass direction, route (city names when the flight is known, otherwise the
-airline), status, and climb or descent in ft/min.
+airline), status and climb or descent in ft/min. The lowest card shows the
+aircraft type, with the friendly name and the ICAO code, e.g.
+`Airbus A320 (A320)`.
 
 The left panel holds the larger **Fun Fact**. It changes every 18 seconds by
 default and can be set to 3–120 seconds on the setup page. It compares the

@@ -809,14 +809,6 @@ static void CreateLeftInfoPanel(void)
         return;
     }
 
-    /* The small fact card on the right is replaced by the big one here. */
-    if (ui_ContainerCard11)
-    {
-        lv_obj_add_flag(
-            ui_ContainerCard11,
-            LV_OBJ_FLAG_HIDDEN);
-    }
-
     lv_obj_set_style_pad_left(
         ui_ContainerLeft,
         5,
@@ -959,6 +951,17 @@ static void CreateLeftInfoPanel(void)
         (int)lv_obj_get_height(skyCard),
         (int)(lv_obj_get_y(skyCard) +
               lv_obj_get_height(skyCard)));
+
+    lv_obj_update_layout(ui_PanelRight);
+
+    ESP_LOGI(
+        "UI",
+        "Right panel: h=%d type y=%d h=%d bottom=%d",
+        (int)lv_obj_get_height(ui_PanelRight),
+        (int)lv_obj_get_y(ui_ContainerCardType),
+        (int)lv_obj_get_height(ui_ContainerCardType),
+        (int)(lv_obj_get_y(ui_ContainerCardType) +
+              lv_obj_get_height(ui_ContainerCardType)));
 }
 
 static void UpdateLeftInfo(
@@ -1237,20 +1240,63 @@ void UpdateSelectedAircraftUI(void)
         return;
     }
 
-    if (a->type[0] != '\0')
-    {
-        lv_label_set_text_fmt(
-            uic_LabelCraftName,
-            "%s %s",
-            a->callsign,
-            a->type);
-    }
-    else
+    if (a->callsign[0] != '\0')
     {
         lv_label_set_text(
             uic_LabelCraftName,
             a->callsign);
     }
+    else if (a->reg[0] != '\0')
+    {
+        lv_label_set_text(
+            uic_LabelCraftName,
+            a->reg);
+    }
+    else
+    {
+        lv_label_set_text(
+            uic_LabelCraftName,
+            a->icao24);
+    }
+
+    const char *friendlyType =
+        FriendlyType(a->type);
+
+    char typeBuf[48];
+
+    if (friendlyType && a->type[0] != '\0')
+    {
+        snprintf(
+            typeBuf,
+            sizeof(typeBuf),
+            "%s (%s)",
+            friendlyType,
+            a->type);
+    }
+    else if (a->type[0] != '\0')
+    {
+        snprintf(
+            typeBuf,
+            sizeof(typeBuf),
+            "%s",
+            a->type);
+    }
+    else if (friendlyType)
+    {
+        snprintf(
+            typeBuf,
+            sizeof(typeBuf),
+            "%s",
+            friendlyType);
+    }
+    else
+    {
+        snprintf(typeBuf, sizeof(typeBuf), "Unknown");
+    }
+
+    lv_label_set_text(
+        ui_LabelCraftType,
+        typeBuf);
 
     if (a->departureAirport[0] != '\0' &&
         a->arrivalAirport[0] != '\0')
