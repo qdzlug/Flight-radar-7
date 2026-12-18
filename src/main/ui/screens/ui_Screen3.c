@@ -179,14 +179,14 @@ void ui_Screen3_screen_init(void)
     ui_TextLat = lv_textarea_create(ui_ContainerRadarFields);
     lv_obj_set_width(ui_TextLat, 170);
     lv_obj_set_height(ui_TextLat, 45);
-    lv_textarea_set_placeholder_text(ui_TextLat, "Latitude");
+    lv_textarea_set_placeholder_text(ui_TextLat, "Latitude (S = -)");
     lv_textarea_set_one_line(ui_TextLat, true);
     lv_textarea_set_accepted_chars(ui_TextLat, "-0123456789.");
 
     ui_TextLon = lv_textarea_create(ui_ContainerRadarFields);
     lv_obj_set_width(ui_TextLon, 170);
     lv_obj_set_height(ui_TextLon, 45);
-    lv_textarea_set_placeholder_text(ui_TextLon, "Longitude");
+    lv_textarea_set_placeholder_text(ui_TextLon, "Longitude (W = -)");
     lv_textarea_set_one_line(ui_TextLon, true);
     lv_textarea_set_accepted_chars(ui_TextLon, "-0123456789.");
 
@@ -296,6 +296,7 @@ void ui_Screen3_screen_init(void)
     lv_obj_add_event_cb(ui_TextPoll, ui_event_TextPoll, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_TextCycle, ui_event_TextCycle, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_ButtonSaveRadar, ui_event_ButtonSaveRadar, LV_EVENT_ALL, NULL);
+    lv_obj_add_event_cb(ui_Screen3, ui_event_Screen3_loaded, LV_EVENT_SCREEN_LOADED, NULL);
     lv_keyboard_set_textarea(ui_KeyboardSettings, ui_TextLat);
 
     uic_TextLat = ui_TextLat;

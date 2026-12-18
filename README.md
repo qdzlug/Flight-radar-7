@@ -85,13 +85,20 @@ The credentials are securely stored in NVS and only need to be configured once. 
 
 The following settings can be configured directly on the touchscreen:
 
-- Latitude
-- Longitude
+- Latitude and longitude
+- Range (5–200 km)
+- Poll interval
+- Auto-cycle interval
+
+The screen loads the current values every time it opens, and any field left
+unchanged or blank keeps its saved value. **West longitudes are negative**; use
+the numeric keyboard's `+/-` key for the minus sign.
 
 These settings are automatically saved and restored after reboot.
 
-The same latitude and longitude can be set from the browser config page
-described below, which is easier than the touchscreen keypad.
+The same settings, plus the fun-fact rotation interval, can be set from the
+browser config page described below, which is easier than the touchscreen
+keypad.
 
 ---
 

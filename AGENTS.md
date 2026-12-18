@@ -406,13 +406,45 @@ status. `meta`/`/health` report `budget_skips`. Raising
 moving enrichment to an on-demand request for the selected aircraft) would
 improve it.
 
+## Field failure: dropped longitude sign (2026-12-17, later)
+
+The board came back from the tester with `lat=39.7000, lon=+104.9600`
+(positive!), so every request box was centred in China and returned no
+aircraft. The merge service was healthy and answering 200; the location was the
+only problem. The tester had set the page from the touchscreen and typed
+`104.96` without the minus sign.
+
+Fixes in the touchscreen path:
+
+- `ui_event_Screen3_loaded` refreshes every settings field on
+  `LV_EVENT_SCREEN_LOADED`, so the page always shows the current lat/lon/range/
+  poll/cycle, even if it is entered from a different path.
+- `editCoords` falls back to the current value for any empty or invalid field
+  (range 5–200, poll 10–120, cycle 0 or 2–120), so changing one setting cannot
+  zero the others.
+- A dropped sign is restored when the new value is the mirror image of the
+  previous one within 1°, e.g. `+104.96` against `-104.96`. A real move to a
+  different longitude or latitude is untouched.
+- Placeholders now read `Latitude (S = -)` and `Longitude (W = -)`; the numeric
+  keyboard's `+/-` key is the way to enter a negative value.
+
+The web page was already safe because it prefills from `/status` and the
+handler defaults missing JSON fields to the current values. Verified by
+changing only `rangeKm` to 40 on the board: lat/lon/poll/cycle/fact all stayed
+put, and restoring 30 km brought back 32 aircraft.
+
+Board state after the correction: `lat=39.7000, lon=-104.9600`, range 30 km,
+poll 10 s, cycle 18 s, fact 18 s. The 10 s poll and 18 s auto-cycle are the
+tester's own choices; cycle 18 rotates the selected aircraft every 18 s. Set
+cycle to 0 for manual selection.
+
 ## Prototype handoff state (2026-12-17)
 
 The board at `/dev/ttyUSB0` (MAC `44:bd:8d:61:b9:e8`) runs the firmware built
 from this working tree and is configured with:
 
 - data source `http://docker01.virington.com:8001/states/all`
-- location 39.7392, -104.9903 (Denver), range 20 km, poll 20 s, auto-cycle 0,
+- location 39.7000, -104.9600 (Denver), range 30 km, poll 10 s, auto-cycle 18,
   fun-fact interval 18 s
 - saved Wi-Fi `Vicious` (WPA3-SAE)
 

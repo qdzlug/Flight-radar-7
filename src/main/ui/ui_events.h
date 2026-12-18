@@ -15,6 +15,7 @@ void toggleLabels(lv_event_t * e);
 void Radar_SelectPrev(lv_event_t * e);
 void Radar_SelectNext(lv_event_t * e);
 void showRadarSettings(lv_event_t * e);
+void ui_event_Screen3_loaded(lv_event_t * e);
 void editCoords(lv_event_t * e);
 void forgetWifi(lv_event_t * e);
 void forgetAPI(lv_event_t * e);

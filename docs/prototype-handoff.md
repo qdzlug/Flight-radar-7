@@ -41,7 +41,14 @@ The page shows the current status and has three controls:
 Enter the latitude and longitude of where the radar is sitting (or the area you
 want to watch), plus the sweep range in kilometres (5–200), then press
 **Save Location & Range**. The radar recentres immediately and saves the values
-to flash.
+to flash. The screen loads the current values each time it opens, and any field
+you leave unchanged or blank keeps its previous value.
+
+**West longitudes are negative.** Use the numeric keyboard's `+/-` key for the
+minus sign. If a longitude is entered without its minus and matches the
+previous location's magnitude within 1°, the firmware restores the sign
+automatically, but the browser setup page is the safer place to change
+coordinates.
 
 Without a location the radar stays at `0,0`, which is in the Gulf of Guinea, so
 it will show no aircraft. A shorter range fetches and draws fewer aircraft;
@@ -82,10 +89,10 @@ the speed of sound. Below it, **Selected Plane** shows the distance and compass
 bearing from the radar centre plus the data age, and **Sky Right Now** shows
 how many planes are in range, the closest and the highest.
 
-Auto-cycle is set to `0` (manual) on the board: use the on-screen `<` and `>`
-buttons to move between aircraft. Set it to `2`–`120` seconds on the setup page
-if you want it to rotate on its own. The same page sets the fun-fact rotation
-interval.
+Auto-cycle is set to `18` seconds on the board, so the selected aircraft
+changes on its own every 18 s. Use the on-screen `<` and `>` buttons to move
+between aircraft at any time, or set it to `0` on the setup page to stop the
+automatic rotation. The same page sets the fun-fact rotation interval.
 
 `Aircraft: 0` means the location is wrong, the data source is unreachable, or
 the service has no coverage there. Check the serial log if you can.

@@ -10,6 +10,10 @@
 #include "radar.h"
 #include "main.h"
 
+#include <math.h>
+
+#include "esp_log.h"
+
 /*
 void wifi_connect_btn_cb(lv_event_t *e)
 {
@@ -185,32 +189,125 @@ void showRadarSettings(lv_event_t *e)
 	lv_textarea_set_text(uic_TextCycle, value);
 }
 
+void ui_event_Screen3_loaded(lv_event_t *e)
+{
+	if (lv_event_get_code(e) == LV_EVENT_SCREEN_LOADED)
+	{
+		showRadarSettings(e);
+	}
+}
+
+static float TextValueOr(
+	lv_obj_t *textarea,
+	float fallback)
+{
+	const char *text =
+		lv_textarea_get_text(textarea);
+
+	if (!text || text[0] == '\0')
+	{
+		return fallback;
+	}
+
+	return atof(text);
+}
+
 void editCoords(lv_event_t *e)
 {
 	float lat =
-		atof(
-			lv_textarea_get_text(
-				uic_TextLat));
+		TextValueOr(
+			uic_TextLat,
+			GetRadarLat());
 
 	float lon =
-		atof(
-			lv_textarea_get_text(
-				uic_TextLon));
+		TextValueOr(
+			uic_TextLon,
+			GetRadarLon());
 
 	float rangeKm =
-		atof(
-			lv_textarea_get_text(
-				uic_TextRange));
+		TextValueOr(
+			uic_TextRange,
+			GetRadarRange());
 
 	float pollSeconds =
-		atof(
-			lv_textarea_get_text(
-				uic_TextPoll));
+		TextValueOr(
+			uic_TextPoll,
+			GetRadarPoll());
 
 	float cycleSeconds =
-		atof(
-			lv_textarea_get_text(
-				uic_TextCycle));
+		TextValueOr(
+			uic_TextCycle,
+			GetAircraftCycle());
+
+	if (lat < -90.0f || lat > 90.0f ||
+		lon < -180.0f || lon > 180.0f)
+	{
+		ESP_LOGW(
+			"RADAR",
+			"Rejecting out-of-range location %.4f, %.4f",
+			lat,
+			lon);
+
+		return;
+	}
+
+	if (rangeKm < 5.0f || rangeKm > 200.0f)
+	{
+		rangeKm = GetRadarRange();
+	}
+
+	if (pollSeconds < 10.0f || pollSeconds > 120.0f)
+	{
+		pollSeconds = GetRadarPoll();
+	}
+
+	if (cycleSeconds != 0.0f &&
+		(cycleSeconds < 2.0f || cycleSeconds > 120.0f))
+	{
+		cycleSeconds = GetAircraftCycle();
+	}
+
+	/*
+	 * A minus sign is easy to lose on the numeric keyboard. If the axis
+	 * kept the same magnitude but lost its sign, assume the sign was
+	 * lost rather than a move to the mirror-image location.
+	 */
+	float previousLat = GetRadarLat();
+	float previousLon = GetRadarLon();
+	bool corrected = false;
+
+	if (lat > 0.0f &&
+		previousLat < 0.0f &&
+		fabsf(lat + previousLat) < 1.0f)
+	{
+		lat = -lat;
+		corrected = true;
+	}
+
+	if (lon > 0.0f &&
+		previousLon < 0.0f &&
+		fabsf(lon + previousLon) < 1.0f)
+	{
+		lon = -lon;
+		corrected = true;
+	}
+
+	if (corrected)
+	{
+		char value[24];
+
+		lv_snprintf(value, sizeof(value), "%.4f", lat);
+		lv_textarea_set_text(uic_TextLat, value);
+
+		lv_snprintf(value, sizeof(value), "%.4f", lon);
+		lv_textarea_set_text(uic_TextLon, value);
+
+		ESP_LOGW(
+			"RADAR",
+			"Restored dropped sign: %.4f, %.4f",
+			lat,
+			lon);
+	}
 
 	SetRadarSettings(
 		lat,
